@@ -74,15 +74,15 @@ class ZygiskZipTests(unittest.TestCase):
         self.assertIsNotNone(match)
         url, digest = match.groups()
         self.assertEqual(url, "https://github.com/VeryBaaad/ZNNext/releases/download/"
-                              "v2.18.0.2/ZNNext-v2.18.0.2-424-770efca-release.zip")
-        self.assertEqual(digest, "38340b3ce132abf8dc56ee3af1429a728308cc33037c2778219195632172b746")
+                              "v2.22.0.1/ZNNext-v2.22.0.1-458-952f9de-release.zip")
+        self.assertEqual(digest, "cd07fcc82001fb8543df1e3330226ef74139c137a242d76900b0c5d39b64238a")
         stored = re.search(r'val nextNextStoredSha256 = "([0-9a-f]{64})"', build).group(1)
-        self.assertEqual(stored, "dbe0a2ac570873ad62b10a66ed3dd2f0b80bb926be41dd567f08363efff652ce")
+        self.assertEqual(stored, "5ffd21747a4755efc9642ca02886db6ee5f6d4f5d28f3ff04bdfdf899db8f6fc")
         for value in (url.rsplit("/", 1)[-1], digest, stored):
             self.assertIn(value, docs)
 
     def test_nextnext_source_and_license_are_commit_pinned(self):
-        commit = "770efca8c4ac2f1ab491962b1529f535807d9c21"
+        commit = "952f9de9a702654504653510369d663d8dd0a3a3"
         build = (ROOT / "manager/app/build.gradle.kts").read_text(encoding="utf-8")
         docs = (ROOT / "docs/lunexsu-zygisk.md").read_text(encoding="utf-8")
         self.assertIn(f"https://raw.githubusercontent.com/VeryBaaad/ZNNext/{commit}/LICENSE", build)
@@ -91,7 +91,7 @@ class ZygiskZipTests(unittest.TestCase):
 
     def test_demo_nextnext_version_matches_bundle(self):
         demo = ROOT / "manager/app/src/noRootDemo/java/com/shixiaoshi0417/lunexsu/data/zygisk/DemoBuiltinZygisk.kt"
-        self.assertIn('ZygiskModule.NextNext.moduleId to ZygiskModuleVersion(installed = "2.18.0.2 (DEMO)")',
+        self.assertIn('ZygiskModule.NextNext.moduleId to ZygiskModuleVersion(installed = "2.22.0.1 (DEMO)")',
                       demo.read_text(encoding="utf-8"))
 
 

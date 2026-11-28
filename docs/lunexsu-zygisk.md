@@ -91,7 +91,7 @@ module is required at build time for the companion archive conversion described 
 
 Before a release, check KernelSU upstream and each bundled component's latest non-prerelease
 GitHub Release. Update the fixed release URL, source commit, license and pinned archive hashes
-together; do not resolve a moving `latest` URL during a build. On 2026-11-19, the releases below
+together; do not resolve a moving `latest` URL during a build. On 2026-11-28, the releases below
 were the latest stable releases of all three bundled components (Re and Neo were unchanged since
 2026-10-18).
 
@@ -99,19 +99,19 @@ were the latest stable releases of all three bundled components (Re and Neo were
 |---|---|---|---|---|
 | ReZygisk | `rezygisk` | [v1.0.0](https://github.com/PerformanC/ReZygisk/releases/tag/v1.0.0) | [`333d423c`](https://github.com/PerformanC/ReZygisk/tree/333d423cde1a959958d9fce380bd017cf6c1cf64) | GPL-3.0 |
 | NeoZygisk | `zygisksu` | [v2.4](https://github.com/JingMatrix/NeoZygisk/releases/tag/v2.4) | [`08080ef7`](https://github.com/JingMatrix/NeoZygisk/tree/08080ef775c7fbbd1ad5c4a5d837f81933437abd) | GPL-3.0 |
-| ZygiskNextNext (ZNNext) | `zygisknextsu` | [v2.18.0.2](https://github.com/VeryBaaad/ZNNext/releases/tag/v2.18.0.2) | [`770efca8`](https://github.com/VeryBaaad/ZNNext/tree/770efca8c4ac2f1ab491962b1529f535807d9c21) | GPL-3.0 and DCLPL-2.0 |
+| ZygiskNextNext (ZNNext) | `zygisknextsu` | [v2.22.0.1](https://github.com/VeryBaaad/ZNNext/releases/tag/v2.22.0.1) | [`952f9de9`](https://github.com/VeryBaaad/ZNNext/tree/952f9de9a702654504653510369d663d8dd0a3a3) | GPL-3.0 and DCLPL-2.0 |
 
 SHA-256:
 
 - Re `ReZygisk-v1.0.0-release.zip`: `7904649b8dcaf2b060c3432df4fee302aeb1258da199d2b425335e82d49510e6`
 - Neo `NeoZygisk-v2.4-289-release.zip`: `93a1425c67bb89f58a0dcb9fc823ec93f6472214f221e667a70b67c6a6e061a1`
-- NextNext upstream `ZNNext-v2.18.0.2-424-770efca-release.zip`: `38340b3ce132abf8dc56ee3af1429a728308cc33037c2778219195632172b746`
-- NextNext installation ZIP: `dbe0a2ac570873ad62b10a66ed3dd2f0b80bb926be41dd567f08363efff652ce`
+- NextNext upstream `ZNNext-v2.22.0.1-458-952f9de-release.zip`: `cd07fcc82001fb8543df1e3330226ef74139c137a242d76900b0c5d39b64238a`
+- NextNext installation ZIP: `5ffd21747a4755efc9642ca02886db6ee5f6d4f5d28f3ff04bdfdf899db8f6fc`
 
 Re and Neo archives are unmodified. NextNext's upstream ZIP contains XZ-compressed ZIP entries
 (method 95). Its installer calls BusyBox unzip, which cannot decode those entries. After verifying
 the upstream archive, `scripts/normalize_zygisk_zip.py` deterministically repacks it using stored
-entries. File names and bytes, including all 49 upstream `.sha256` files, are unchanged; the outer
+entries. File names and bytes, including all 54 upstream `.sha256` files, are unchanged; the outer
 container, order, attributes and timestamps change. The normalized archive has its own pinned hash.
 
 The v2.16.0 upgrade follows upstream's rename of ZygiskNextNext to **ZNNext** (repository
@@ -130,6 +130,14 @@ arm64-v8a, armeabi-v7a and x86_64 binaries (armeabi, x86, riscv64 and mips build
 from source), and the ZIP no longer ships README.md. From v2.16.0.1 upstream licenses ZNNext under
 GPL-3.0 together with DCLPL-2.0, a permissive license that defers to the GPLv3 on any conflict.
 Minimum KernelSU 10940 / ksud 11425 is unchanged.
+
+The v2.22.0.1 upgrade (2026-11-28) rebuilds the daemon, loader, kernel-event helpers and KPM,
+narrows `sepolicy.rule` (no more `allow * * file execute` or debugfs tracing rules; executable
+mappings are limited to tmpfs and memfd files) and adds iOS-style and
+colour-picker WebUI shells. The installer scripts (`customize.sh`, `post-fs-data.sh`,
+`late-load.sh`, `uninstall.sh`, `verify.sh`) are byte-identical to v2.18.0.2, the ZIP still
+ships only arm64-v8a, armeabi-v7a and x86_64 binaries, and the license texts at the new commit
+are unchanged. Minimum KernelSU 10940 / ksud 11425 is unchanged.
 
 Pinned license texts ship as `assets/zygisk/{re,neo,nextnext}-LICENSE`, plus
 `assets/zygisk/nextnext-LICENSE-DCLPL` for ZNNext's second license. Re's README historically
