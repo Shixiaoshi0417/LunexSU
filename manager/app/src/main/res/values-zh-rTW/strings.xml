@@ -27,6 +27,7 @@
     <string name="module_install">安裝</string>
     <string name="install">安裝</string>
     <string name="reboot">重新啟動</string>
+    <string name="reboot_failed">裝置未重新啟動，請重試</string>
     <string name="settings">設定</string>
     <string name="reboot_userspace">軟重啟</string>
     <string name="reboot_recovery">重新啟動至 Recovery</string>

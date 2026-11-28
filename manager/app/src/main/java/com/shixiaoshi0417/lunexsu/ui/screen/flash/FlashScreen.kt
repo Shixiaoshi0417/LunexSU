@@ -16,6 +16,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.shixiaoshi0417.lunexsu.Natives
@@ -25,6 +26,8 @@ import com.shixiaoshi0417.lunexsu.ui.LocalUiMode
 import com.shixiaoshi0417.lunexsu.ui.UiMode
 import com.shixiaoshi0417.lunexsu.ui.navigation3.LocalNavigator
 import com.shixiaoshi0417.lunexsu.ui.util.reboot
+
+private const val REBOOT_GRACE_MS = 10_000L
 
 @Composable
 fun FlashScreen(flashIt: FlashIt, onBackEnabledChange: (Boolean) -> Unit) {
@@ -88,6 +91,12 @@ fun FlashScreen(flashIt: FlashIt, onBackEnabledChange: (Boolean) -> Unit) {
                 withContext(Dispatchers.IO) {
                     reboot(if (softReboot) "soft_reboot" else "")
                 }
+                // A reboot that takes effect ends this process. If we are still
+                // here after a grace period (e.g. soft reboot skipped on a UAPI
+                // mismatch), the request failed: re-enable the button.
+                delay(REBOOT_GRACE_MS)
+                actionInProgress = false
+                showMessage(context.getString(R.string.reboot_failed))
             }
         },
         onClose = dropUnlessResumed { navigator.pop() },
