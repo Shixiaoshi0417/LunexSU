@@ -85,10 +85,10 @@ val neoZygiskZip = PinnedAsset(
     "93a1425c67bb89f58a0dcb9fc823ec93f6472214f221e667a70b67c6a6e061a1",
 )
 val nextNextZip = PinnedAsset(
-    "https://github.com/VeryBaaad/ZNNext/releases/download/v2.16.0/ZNNext-v2.16.0-371-52b358c-release.zip",
-    "0915c496189e2130b4cbd754f3de0cefc5b35a74951115d0e0610ce8b89f2534",
+    "https://github.com/VeryBaaad/ZNNext/releases/download/v2.22.0.1/ZNNext-v2.22.0.1-458-952f9de-release.zip",
+    "cd07fcc82001fb8543df1e3330226ef74139c137a242d76900b0c5d39b64238a",
 )
-val nextNextStoredSha256 = "61f06452f111f4a7b9e140f605bf6a0017952fff950e57f7648f26856a7ab88b"
+val nextNextStoredSha256 = "5ffd21747a4755efc9642ca02886db6ee5f6d4f5d28f3ff04bdfdf899db8f6fc"
 val zygiskAssets = mapOf(
     "zygisk/re.zip" to reZygiskZip,
     "zygisk/re-LICENSE" to PinnedAsset(
@@ -102,8 +102,12 @@ val zygiskAssets = mapOf(
     ),
     "zygisk/nextnext.zip" to nextNextZip,
     "zygisk/nextnext-LICENSE" to PinnedAsset(
-        "https://raw.githubusercontent.com/VeryBaaad/ZNNext/52b358c6a9de6b2f32aa848a95121ae61c624c3b/LICENSE",
+        "https://raw.githubusercontent.com/VeryBaaad/ZNNext/952f9de9a702654504653510369d663d8dd0a3a3/LICENSE",
         "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+    ),
+    "zygisk/nextnext-LICENSE-DCLPL" to PinnedAsset(
+        "https://raw.githubusercontent.com/VeryBaaad/ZNNext/952f9de9a702654504653510369d663d8dd0a3a3/LICENSE-DCLPL",
+        "639755821c2a4d1c96a9c403784ddb84bc82b465a8223b6d17e71137fc542d81",
     ),
 )
 
