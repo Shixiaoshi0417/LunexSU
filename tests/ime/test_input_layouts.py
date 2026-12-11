@@ -8,7 +8,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 UI = "manager/app/src/main/java/com/shixiaoshi0417/lunexsu/ui/"
 REVISION = os.environ.get("LUNEXSU_LAYOUT_REVISION")
-INPUT = re.compile(r"\b(?:MiuixTextField|OutlinedTextField|TextField|BasicTextField|InputField|EditText|SegmentedTextField|SuperkeyField|SuperEditArrow)\s*\(")
+INPUT = re.compile(r"\b(?:MiuixTextField|OutlinedTextField|TextField|BasicTextField|GlassTextField|InputField|EditText|SegmentedTextField|SuperkeyField|SuperEditArrow)\s*\(")
 
 # Every leaf input must have an explicitly audited viewport or dialog owner.
 OWNERS = {
@@ -18,7 +18,7 @@ OWNERS = {
     "component/miuix/EditText.kt": "leaf field; template page owns insets",
     "component/miuix/ScaleDialog.kt": "MIUIX overlay owns IME; content scrolls",
     "component/miuix/SuperEditArrow.kt": "MIUIX overlay owns IME; content scrolls",
-    "component/miuix/SuperSearchBar.kt": "callers reserve IME space for results",
+    "component/miuix/GlassScreenSearch.kt": "glass search overlay; SearchPager passes safe + IME bottom insets",
     "component/profile/AppProfileConfigMaterial.kt": "AppProfileMaterial viewport",
     "component/profile/AppProfileConfigMiuix.kt": "AppProfileMiuix viewport",
     "component/profile/AuthorizationConfig.kt": "profile viewport for either UI mode",
@@ -157,18 +157,10 @@ class InputLayoutTests(unittest.TestCase):
                              "Audit both empty-query and search-result branches of every caller")
 
     def test_native_search_results_keep_ime_reservation(self):
-        for path in ("screen/superuser/SuperUserMiuix.kt", "screen/module/ModuleMiuix.kt"):
-            with self.subTest(path=path):
-                text = code(body(source(UI + path), "popupHost ="))
-                self.assertIn("WindowInsets.ime.asPaddingValues()", text)
-                self.assertRegex(text, r"maxOf\([^)]*imeBottomPadding")
-        logs = code(body(source(UI + "screen/sulog/SulogMiuix.kt"), "popupHost ="))
-        self.assertIn("WindowInsets.ime.asPaddingValues()", logs)
-        self.assertIn("Spacer(Modifier.height(imeBottomPadding))", logs)
-        repo = code(body(source(UI + "screen/modulerepo/ModuleRepoMiuix.kt"), "popupHost ="))
-        self.assertIn(".navigationBarsPadding()", repo)
-        self.assertIn(".imePadding()", repo)
-        self.assertLess(repo.index(".imePadding()"), repo.index(".overScrollVertical()"))
+        # Upstream's HyperOS glass search owns the results overlay for every MIUIX SearchPager caller.
+        pager = code(source(UI + "component/miuix/SuperSearchBar.kt"))
+        self.assertIn("bottomInsets = safeInsets.union(WindowInsets.ime).only(WindowInsetsSides.Bottom)", pager)
+        self.assertIn("GlassScreenSearch(", pager)
 
     def test_material_search_callbacks_forward_safe_bottom_inset(self):
         # An IME-padded snackbar is a sibling, not protection for the result list.

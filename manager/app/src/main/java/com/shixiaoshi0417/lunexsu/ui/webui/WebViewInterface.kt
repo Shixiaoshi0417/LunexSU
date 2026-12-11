@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo
 import android.os.Handler
 import android.os.Looper
 import android.text.TextUtils
+import android.util.Log
 import android.view.Window
 import android.webkit.JavascriptInterface
 import android.widget.Toast
@@ -22,6 +23,7 @@ import com.shixiaoshi0417.lunexsu.ui.webui.pm.KsuPm
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.CompletableFuture
 
 /**
@@ -154,7 +156,11 @@ class WebViewInterface(private val state: WebUIState) {
                 }
             }
         }.whenComplete { _, _ ->
-            runCatching { shell.close() }
+            try {
+                shell.close()
+            } catch (error: IOException) {
+                Log.w("WebViewInterface", "Could not close WebUI shell", error)
+            }
         }
     }
 

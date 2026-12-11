@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.material3.WideNavigationRailState
 import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
@@ -28,24 +29,37 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.shixiaoshi0417.lunexsu.Natives
 import com.shixiaoshi0417.lunexsu.R
 import com.shixiaoshi0417.lunexsu.data.repository.SettingsRepositoryImpl
 import com.shixiaoshi0417.lunexsu.ui.LocalMainPagerState
 import kotlinx.coroutines.launch
 
 @Composable
-fun NavigationRailMaterial(navigationBadge: NavigationBadgeState, modifier: Modifier = Modifier) {
-    if (!Natives.isFullFeatured()) return
-    val pager = LocalMainPagerState.current
-    val settings = remember { SettingsRepositoryImpl() }
+internal fun rememberMaterialNavigationRailState(): WideNavigationRailState {
+    val settingsRepo = remember { SettingsRepositoryImpl() }
     val state = rememberWideNavigationRailState(
-        initialValue = if (settings.navigationRailExpanded) WideNavigationRailValue.Expanded
-            else WideNavigationRailValue.Collapsed,
+        initialValue = if (settingsRepo.navigationRailExpanded) {
+            WideNavigationRailValue.Expanded
+        } else {
+            WideNavigationRailValue.Collapsed
+        },
     )
+    LaunchedEffect(state.targetValue) {
+        settingsRepo.navigationRailExpanded = state.targetValue == WideNavigationRailValue.Expanded
+    }
+    return state
+}
+
+@Composable
+internal fun NavigationRailMaterial(
+    navigationBadge: NavigationBadgeState,
+    state: WideNavigationRailState,
+    modifier: Modifier = Modifier,
+) {
+    val pager = LocalMainPagerState.current
     val scope = rememberCoroutineScope()
     val expanded = state.targetValue == WideNavigationRailValue.Expanded
-    LaunchedEffect(state.targetValue) { settings.navigationRailExpanded = expanded }
+
     WideNavigationRail(
         modifier = modifier.fillMaxHeight(),
         state = state,

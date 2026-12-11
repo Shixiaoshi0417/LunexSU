@@ -362,6 +362,7 @@ dependencies {
 
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.concurrent.futures)
 
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -382,6 +383,8 @@ dependencies {
     implementation(libs.commonmark.ext.gfm.strikethrough)
     implementation(libs.commonmark.ext.autolink)
     implementation(libs.commonmark.ext.task.list.items)
+    implementation(libs.syntaxmp.tokenizer)
+    implementation(libs.jsoup)
 
     implementation(libs.androidx.webkit)
 
@@ -390,17 +393,18 @@ dependencies {
     implementation(libs.hiddenapibypass)
 
     implementation(libs.miuix.ui)
-    implementation(libs.miuix.icons)
+    implementation(libs.miuix.icons.symbol)
     implementation(libs.miuix.nav)
     implementation(libs.miuix.preference)
     implementation(libs.miuix.blur)
+    implementation(libs.miuix.glass)
     implementation(libs.liquid.android)
 
     implementation(platform(libs.okhttp.bom))
     implementation(libs.okhttp)
     implementation(libs.coil.compose)
 
-    implementation(libs.material.kolor)
+    implementation(libs.material.color.utilities)
 
     implementation(libs.appiconloader)
 
@@ -410,6 +414,9 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.json)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.runner)
 }
 
 kotlin {

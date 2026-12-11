@@ -154,4 +154,8 @@
     <string name="my_themes_delete_title">Обриши тему</string>
     <string name="my_themes_delete_message">Обрисати „%1$s“?</string>
     <string name="my_themes_delete">Обриши</string>
+    <string name="settings_theme_pure_black">Потпуно црна позадина</string>
+    <string name="settings_theme_pure_black_summary">Користи потпуно црну позадину у тамном режиму</string>
+    <string name="settings_theme_group_interface">Интерфејс</string>
+    <string name="settings_theme_group_navigation">Навигација</string>
 </resources>

@@ -271,4 +271,8 @@
     <string name="my_themes_delete_title">Kustuta teema</string>
     <string name="my_themes_delete_message">Kas kustutada „%1$s“?</string>
     <string name="my_themes_delete">Kustuta</string>
+    <string name="settings_theme_pure_black">Täiesti must taust</string>
+    <string name="settings_theme_pure_black_summary">Kasuta tumedas režiimis täiesti musta tausta</string>
+    <string name="settings_theme_group_interface">Kasutajaliides</string>
+    <string name="settings_theme_group_navigation">Navigeerimine</string>
 </resources>

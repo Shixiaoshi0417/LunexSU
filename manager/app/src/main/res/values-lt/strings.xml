@@ -223,4 +223,8 @@
     <string name="my_themes_delete_title">Ištrinti temą</string>
     <string name="my_themes_delete_message">Ištrinti „%1$s“?</string>
     <string name="my_themes_delete">Ištrinti</string>
+    <string name="settings_theme_pure_black">Visiškai juodas fonas</string>
+    <string name="settings_theme_pure_black_summary">Naudoti visiškai juodą foną tamsiuoju režimu</string>
+    <string name="settings_theme_group_interface">Sąsaja</string>
+    <string name="settings_theme_group_navigation">Naršymas</string>
 </resources>

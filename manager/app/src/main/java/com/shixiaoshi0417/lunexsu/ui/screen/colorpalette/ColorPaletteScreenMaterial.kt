@@ -91,7 +91,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.materialkolor.PaletteStyle
+import com.shixiaoshi0417.lunexsu.ui.theme.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.shixiaoshi0417.lunexsu.R
 import com.shixiaoshi0417.lunexsu.data.model.HomeLayoutStyle
@@ -506,9 +506,8 @@ fun ColorPaletteScreenMaterial(
                                 items = listOf(
                                     stringResource(id = R.string.settings_pager_gesture_native),
                                     stringResource(id = R.string.settings_pager_gesture_cross_axis),
-                                    stringResource(id = R.string.settings_pager_gesture_ios_like),
                                 ),
-                                selectedIndex = uiState.pagerInterceptionMode.coerceIn(0, 2),
+                                selectedIndex = uiState.pagerInterceptionMode,
                                 onItemSelected = actions.onSetPagerInterceptionMode,
                             )
                         },
@@ -560,6 +559,7 @@ fun ColorPaletteScreenMaterial(
 
                         Slider(
                             state = sliderState,
+                            onValueChange = { sliderState.value = it },
                             onValueChangeFinished = { actions.onSetPageScale(sliderState.value) },
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -612,6 +612,7 @@ fun ColorPaletteScreenMaterial(
 
                         Slider(
                             state = sliderState,
+                            onValueChange = { sliderState.value = it },
                             onValueChangeFinished = {
                                 actions.onSetModuleDescriptionMaxLines(sliderState.value.roundToInt())
                             },

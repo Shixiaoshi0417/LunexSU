@@ -164,4 +164,8 @@
     <string name="my_themes_delete_title">థీమ్‌ను తొలగించు</string>
     <string name="my_themes_delete_message">“%1$s”ను తొలగించాలా?</string>
     <string name="my_themes_delete">తొలగించు</string>
+    <string name="settings_theme_pure_black">పూర్తిగా నలుపు నేపథ్యం</string>
+    <string name="settings_theme_pure_black_summary">డార్క్ మోడ్‌లో పూర్తిగా నలుపు నేపథ్యాన్ని ఉపయోగించండి</string>
+    <string name="settings_theme_group_interface">ఇంటర్‌ఫేస్</string>
+    <string name="settings_theme_group_navigation">నావిగేషన్</string>
 </resources>

@@ -276,4 +276,8 @@
     <string name="my_themes_delete_title">Dzēst tēmu</string>
     <string name="my_themes_delete_message">Dzēst „%1$s“?</string>
     <string name="my_themes_delete">Dzēst</string>
+    <string name="settings_theme_pure_black">Pilnīgi melns fons</string>
+    <string name="settings_theme_pure_black_summary">Tumšajā režīmā izmantot pilnīgi melnu fonu</string>
+    <string name="settings_theme_group_interface">Saskarne</string>
+    <string name="settings_theme_group_navigation">Navigācija</string>
 </resources>

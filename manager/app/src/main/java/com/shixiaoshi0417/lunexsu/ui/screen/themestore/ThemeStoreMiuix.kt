@@ -68,7 +68,6 @@ import coil.request.ImageRequest
 import com.shixiaoshi0417.lunexsu.R
 import com.shixiaoshi0417.lunexsu.data.themestore.DownloadProgress
 import com.shixiaoshi0417.lunexsu.data.themestore.DownloadStatus
-import com.shixiaoshi0417.lunexsu.data.themestore.LocalTheme
 import com.shixiaoshi0417.lunexsu.data.themestore.RemoteTheme
 import com.shixiaoshi0417.lunexsu.data.themestore.THEME_SOURCE_ALL
 import com.shixiaoshi0417.lunexsu.data.themestore.THEME_SOURCE_OFFICIAL
@@ -97,7 +96,8 @@ import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
@@ -325,7 +325,7 @@ private fun PageTopBar(
                     modifier = Modifier.graphicsLayer {
                         if (layoutDirection == LayoutDirection.Rtl) scaleX = -1f
                     },
-                    imageVector = MiuixIcons.Back,
+                    imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
                     contentDescription = null,
                     tint = colorScheme.onBackground,
                 )

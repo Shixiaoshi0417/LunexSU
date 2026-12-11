@@ -1,16 +1,9 @@
 package com.shixiaoshi0417.lunexsu.ui.screen.modulerepo
 
 import androidx.compose.ui.graphics.Color
-import com.shixiaoshi0417.lunexsu.ui.theme.pack.currentFinaWallpaperTokens
 import android.annotation.SuppressLint
 import android.content.Context
 import android.net.Uri
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -48,8 +41,8 @@ import androidx.compose.material.icons.automirrored.outlined.ChromeReaderMode
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.InstallMobile
-import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
@@ -85,7 +78,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -100,18 +92,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import com.shixiaoshi0417.lunexsu.ui.screen.scriptrun.lastRunText
-import com.shixiaoshi0417.lunexsu.data.model.RepoRelease
-import com.shixiaoshi0417.lunexsu.ui.screen.module.ExpandableDescriptionText
-import com.shixiaoshi0417.lunexsu.ui.theme.LocalModuleDescriptionMaxLines
-import java.text.NumberFormat
 import com.shixiaoshi0417.lunexsu.R
 import com.shixiaoshi0417.lunexsu.data.model.RepoModule
-import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import com.shixiaoshi0417.lunexsu.data.model.RepoRelease
 import com.shixiaoshi0417.lunexsu.ui.component.ScrollToTopOnChange
 import com.shixiaoshi0417.lunexsu.ui.component.dialog.ConfirmDialogHandle
 import com.shixiaoshi0417.lunexsu.ui.component.dialog.rememberConfirmDialog
-import com.shixiaoshi0417.lunexsu.ui.component.markdown.GithubMarkdown
+import com.shixiaoshi0417.lunexsu.ui.component.markdown.LazyDocumentColumn
+import com.shixiaoshi0417.lunexsu.ui.component.markdown.NativeDocumentContent
+import com.shixiaoshi0417.lunexsu.ui.component.markdown.rememberNativeDocument
 import com.shixiaoshi0417.lunexsu.ui.component.material.ExpressiveScaffold
 import com.shixiaoshi0417.lunexsu.ui.component.material.ExpressiveTabRow
 import com.shixiaoshi0417.lunexsu.ui.component.material.SearchAppBar
@@ -122,8 +111,13 @@ import com.shixiaoshi0417.lunexsu.ui.component.material.TonalCard
 import com.shixiaoshi0417.lunexsu.ui.component.material.TopBarBackButton
 import com.shixiaoshi0417.lunexsu.ui.component.material.expressiveTopAppBarColors
 import com.shixiaoshi0417.lunexsu.ui.component.statustag.StatusTag
+import com.shixiaoshi0417.lunexsu.ui.screen.module.ExpandableDescriptionText
+import com.shixiaoshi0417.lunexsu.ui.screen.scriptrun.lastRunText
+import com.shixiaoshi0417.lunexsu.ui.theme.LocalModuleDescriptionMaxLines
 import com.shixiaoshi0417.lunexsu.ui.util.isDownloadAvailable
 import com.shixiaoshi0417.lunexsu.ui.util.rememberContentReady
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import java.text.NumberFormat
 
 @SuppressLint("LocalContextGetResourceValueCall")
 @Composable
@@ -136,6 +130,7 @@ fun ModuleRepoScreenMaterial(
     val searchListState = rememberLazyListState()
     val refreshTick = remember { mutableIntStateOf(0) }
     val pullToRefreshState = rememberPullToRefreshState()
+    val iconLoader = rememberRepoIconLoader()
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val snackbarHostState = remember { SnackbarHostState() }
@@ -205,6 +200,7 @@ fun ModuleRepoScreenMaterial(
                         state.searchStatus.searchText,
                     ) { latestSearchResults.value }
                     RepoModuleList(
+                        iconLoader = iconLoader,
                         modules = state.searchResults,
                         installedVersions = state.installedVersions,
                         listState = searchListState,
@@ -276,6 +272,7 @@ fun ModuleRepoScreenMaterial(
                 },
             ) {
                 RepoModuleList(
+                    iconLoader = iconLoader,
                     modules = state.modules,
                     installedVersions = state.installedVersions,
                     stale = state.stale,
@@ -339,6 +336,7 @@ private fun RepoBadges(
 
 @Composable
 private fun RepoModuleList(
+    iconLoader: RepoIconLoader,
     modules: List<RepoModule>,
     installedVersions: Map<String, Int>,
     listState: LazyListState,
@@ -385,7 +383,7 @@ private fun RepoModuleList(
                 ) {
                     if (module.moduleName.isNotEmpty()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            RepoModuleIcon(module.iconUrl, Modifier.padding(end = 8.dp))
+                            RepoModuleIcon(iconLoader, module.iconUrl, Modifier.padding(end = 8.dp))
                             Text(
                                 text = module.moduleName,
                                 style = MaterialTheme.typography.titleMedium,
@@ -650,10 +648,12 @@ private fun ReadmePage(
     scrollBehavior: TopAppBarScrollBehavior
 ) {
     val layoutDirection = LocalLayoutDirection.current
-    val isReady = rememberContentReady()
     val detail = state.detail
 
-    LazyColumn(
+    LazyDocumentColumn(
+        content = if (state.notInIndex) null else detail?.readmeHtml,
+        baseUrl = detail?.readmeBaseUrl,
+        state = rememberLazyListState(),
         modifier = Modifier
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -663,68 +663,26 @@ private fun ReadmePage(
             end = innerPadding.calculateEndPadding(layoutDirection),
             bottom = innerPadding.calculateBottomPadding(),
         ),
+        notice = if (detail?.fromCache == true) {
+            { CachedDetailNotice(Modifier.padding(horizontal = 20.dp)) }
+        } else null,
     ) {
-        if (detail?.fromCache == true) {
-            item(key = "__notice_cached", contentType = "notice") {
-                CachedDetailNotice(Modifier.padding(horizontal = 20.dp))
-            }
-        }
-        item {
-            if (!detailStatus(state, onRetry) || detail == null) return@item
-            val readmeHtml = detail.readmeHtml
-            if (readmeHtml != null) {
-                var loaded by remember(readmeHtml) { mutableStateOf(false) }
-                val alpha by animateFloatAsState(
-                    targetValue = if (loaded) 1f else 0f,
-                    animationSpec = tween(durationMillis = 300),
-                    label = "ReadmeAlpha",
-                )
-                Box {
-                    if (isReady) {
-                        Box(modifier = Modifier.graphicsLayer { this.alpha = alpha }) {
-                            GithubMarkdown(
-                                content = readmeHtml,
-                                onLoadingChange = { loaded = !it },
-                                // The README stays on the wallpaper canvas, as before the material system.
-                                containerColor = if (currentFinaWallpaperTokens() != null) Color.Transparent else MaterialTheme.colorScheme.surface,
-                                restrictedBaseUrl = detail.readmeBaseUrl,
-                            )
-                        }
-                    }
-                    AnimatedVisibility(
-                        visible = !loaded,
-                        enter = EnterTransition.None,
-                        exit = fadeOut(animationSpec = tween(durationMillis = 150)),
-                    ) {
-                        Box(
-                            modifier = Modifier.fillParentMaxSize(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            LoadingIndicator()
-                        }
-                    }
-                }
-                return@item
-            }
-            Box(
-                modifier = Modifier.fillParentMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                if (detail.readmeFailed) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = stringResource(R.string.module_repo_readme_failed),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Button(onClick = onRetry) { Text(stringResource(R.string.network_retry)) }
-                    }
-                } else {
+        if (!detailStatus(state, onRetry) || detail == null) return@LazyDocumentColumn
+        Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+            when {
+                detail.readmeHtml != null -> LoadingIndicator()
+                detail.readmeFailed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = stringResource(R.string.module_repo_no_readme),
+                        text = stringResource(R.string.module_repo_readme_failed),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Spacer(Modifier.height(12.dp))
+                    Button(onClick = onRetry) { Text(stringResource(R.string.network_retry)) }
                 }
+                else -> Text(
+                    text = stringResource(R.string.module_repo_no_readme),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
@@ -772,6 +730,7 @@ fun ReleasesPage(
             key = { "release_${it.tag}" },
             contentType = { "release" }
         ) { rel ->
+            val changelog = rememberNativeDocument(rel.changelogHtml)
             SegmentedColumn(
                 modifier = Modifier.fillMaxWidth(),
                 content = buildList<@Composable () -> Unit> {
@@ -788,48 +747,14 @@ fun ReleasesPage(
                                 },
                         )
                     }
-                    rel.changelogHtml?.let { changelog ->
+                    if (changelog != null) {
                         add {
                             SegmentedItemContainer {
-                                val descReady = rememberContentReady()
-                                var descLoaded by remember(changelog) { mutableStateOf(false) }
-                                val descAlpha by animateFloatAsState(
-                                    targetValue = if (descLoaded) 1f else 0f,
-                                    animationSpec = tween(durationMillis = 300),
-                                    label = "ReleaseDescAlpha",
+                                NativeDocumentContent(
+                                    document = changelog,
+                                    baseUrl = detail.readmeBaseUrl,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                                 )
-                                val descPlaceholderAlpha by animateFloatAsState(
-                                    targetValue = if (descLoaded) 0f else 1f,
-                                    animationSpec = tween(durationMillis = 150),
-                                    label = "ReleaseDescPlaceholderAlpha",
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                                        .animateContentSize(animationSpec = tween(durationMillis = 300)),
-                                ) {
-                                    if (descReady) {
-                                        Box(modifier = Modifier.graphicsLayer { this.alpha = descAlpha }) {
-                                            GithubMarkdown(
-                                                content = changelog,
-                                                onLoadingChange = { descLoaded = !it },
-                                                restrictedBaseUrl = detail.readmeBaseUrl,
-                                            )
-                                        }
-                                    }
-                                    if (descPlaceholderAlpha > 0f) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(72.dp)
-                                                .graphicsLayer { this.alpha = descPlaceholderAlpha },
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            LoadingIndicator()
-                                        }
-                                    }
-                                }
                             }
                         }
                     }

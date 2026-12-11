@@ -175,10 +175,15 @@ fun install() {
     Log.w(TAG, "install result: $result, cost: ${SystemClock.elapsedRealtime() - start}ms")
 }
 
-fun listModules(): String = withRootShell {
-    val out = newJob()
-        .add("${getKsuDaemonPath()} module list").to(ArrayList(), null).exec().out
-    out.joinToString("\n").ifBlank { "[]" }
+fun listModules(requireSuccess: Boolean = false): String = withRootShell {
+    val result = newJob()
+        .add("${getKsuDaemonPath()} module list").to(ArrayList(), null).exec()
+    if (requireSuccess) {
+        check(result.isSuccess) { "ksud module list failed with code ${result.code}" }
+    }
+    val output = result.out.joinToString("\n")
+    // Strict callers must parse the real output, including blank or malformed JSON.
+    if (requireSuccess) output else output.ifBlank { "[]" }
 }
 
 fun getModuleCount(): Int {
@@ -698,17 +703,12 @@ fun hasMagisk(): Boolean = withRootShell(true) {
     result.isSuccess
 }
 
-fun isSepolicyValid(rules: String?): Boolean {
-    if (rules == null) {
-        return true
-    }
-    if ('\u0000' in rules) return false
+suspend fun isSepolicyValid(rules: String?): Boolean = withContext(Dispatchers.IO) {
+    if (rules == null) return@withContext true
+    if ('\u0000' in rules) return@withContext false
     val command = ProfileCommand.build(getKsuDaemonPath(), "sepolicy", "check", "--", rules)
-    return withRootShell {
-        val result =
-            newJob().add(command).to(ArrayList(), null)
-                .exec()
-        result.isSuccess
+    withRootShell {
+        newJob().add(command).to(ArrayList(), null).exec().isSuccess
     }
 }
 

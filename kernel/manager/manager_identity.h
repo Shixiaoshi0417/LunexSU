@@ -72,18 +72,24 @@ static inline uid_t ksu_get_manager_appid()
     return READ_ONCE(ksu_manager_appid);
 }
 
-static inline void ksu_set_manager_appid(uid_t appid)
+/*
+ * Publish a new Manager appid. The appid is invalidated before the superkey
+ * session is revoked so no caller can pair the old authentication with the
+ * new identity. Callers serialize through ksu_set_manager_appid().
+ */
+static inline void ksu_store_manager_appid(uid_t appid)
 {
-    if (READ_ONCE(ksu_manager_appid) != appid) {
-        WRITE_ONCE(ksu_manager_appid, KSU_INVALID_APPID);
-        ksu_superkey_revoke();
-        WRITE_ONCE(ksu_manager_appid, appid);
-    }
+    WRITE_ONCE(ksu_manager_appid, KSU_INVALID_APPID);
+    ksu_superkey_revoke();
+    WRITE_ONCE(ksu_manager_appid, appid);
 }
+
+void ksu_set_manager_appid(uid_t appid);
 
 static inline void ksu_invalidate_manager_uid()
 {
-    WRITE_ONCE(ksu_manager_appid, KSU_INVALID_APPID);
+    ksu_set_manager_appid(KSU_INVALID_APPID);
+    /* Also drop a stale superkey session when the appid was already invalid. */
     ksu_superkey_revoke();
 }
 #endif

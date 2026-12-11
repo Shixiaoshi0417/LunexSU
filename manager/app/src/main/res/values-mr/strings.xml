@@ -222,4 +222,8 @@
     <string name="my_themes_delete_title">थीम हटवा</string>
     <string name="my_themes_delete_message">“%1$s” हटवायची?</string>
     <string name="my_themes_delete">हटवा</string>
+    <string name="settings_theme_pure_black">पूर्णपणे काळी पार्श्वभूमी</string>
+    <string name="settings_theme_pure_black_summary">गडद मोडमध्ये पूर्णपणे काळी पार्श्वभूमी वापरा</string>
+    <string name="settings_theme_group_interface">इंटरफेस</string>
+    <string name="settings_theme_group_navigation">नेव्हिगेशन</string>
 </resources>

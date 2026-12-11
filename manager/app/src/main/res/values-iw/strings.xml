@@ -223,4 +223,8 @@
     <string name="my_themes_delete_title">מחיקת ערכת נושא</string>
     <string name="my_themes_delete_message">למחוק את \"%1$s\"?</string>
     <string name="my_themes_delete">מחיקה</string>
+    <string name="settings_theme_pure_black">רקע שחור לחלוטין</string>
+    <string name="settings_theme_pure_black_summary">שימוש ברקע שחור לחלוטין במצב כהה</string>
+    <string name="settings_theme_group_interface">ממשק</string>
+    <string name="settings_theme_group_navigation">ניווט</string>
 </resources>

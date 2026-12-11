@@ -209,4 +209,8 @@
     <string name="my_themes_delete_title">ಥೀಮ್ ಅಳಿಸಿ</string>
     <string name="my_themes_delete_message">“%1$s” ಅಳಿಸುವುದೇ?</string>
     <string name="my_themes_delete">ಅಳಿಸಿ</string>
+    <string name="settings_theme_pure_black">ಅಪ್ಪಟ ಕಪ್ಪು ಹಿನ್ನೆಲೆ</string>
+    <string name="settings_theme_pure_black_summary">ಡಾರ್ಕ್ ಮೋಡ್‌ನಲ್ಲಿ ಅಪ್ಪಟ ಕಪ್ಪು ಹಿನ್ನೆಲೆಯನ್ನು ಬಳಸಿ</string>
+    <string name="settings_theme_group_interface">ಇಂಟರ್‌ಫೇಸ್</string>
+    <string name="settings_theme_group_navigation">ನ್ಯಾವಿಗೇಷನ್</string>
 </resources>

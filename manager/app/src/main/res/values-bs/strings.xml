@@ -225,4 +225,8 @@
     <string name="my_themes_delete_title">Izbriši temu</string>
     <string name="my_themes_delete_message">Izbrisati „%1$s“?</string>
     <string name="my_themes_delete">Izbriši</string>
+    <string name="settings_theme_pure_black">Potpuno crna pozadina</string>
+    <string name="settings_theme_pure_black_summary">Koristi potpuno crnu pozadinu u tamnom načinu</string>
+    <string name="settings_theme_group_interface">Sučelje</string>
+    <string name="settings_theme_group_navigation">Navigacija</string>
 </resources>

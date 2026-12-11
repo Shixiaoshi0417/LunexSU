@@ -289,4 +289,8 @@
     <string name="my_themes_delete_title">Theme löschen</string>
     <string name="my_themes_delete_message">„%1$s“ löschen?</string>
     <string name="my_themes_delete">Löschen</string>
+    <string name="settings_theme_pure_black">Rein schwarzer Hintergrund</string>
+    <string name="settings_theme_pure_black_summary">Im Dunkelmodus einen rein schwarzen Hintergrund verwenden</string>
+    <string name="settings_theme_group_interface">Benutzeroberfläche</string>
+    <string name="settings_theme_group_navigation">Navigation</string>
 </resources>

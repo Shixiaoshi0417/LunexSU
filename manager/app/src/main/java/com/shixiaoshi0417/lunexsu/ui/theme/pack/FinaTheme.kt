@@ -14,7 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowInsetsControllerCompat
-import com.materialkolor.PaletteStyle
+import com.shixiaoshi0417.lunexsu.ui.theme.PaletteStyle
 import com.shixiaoshi0417.lunexsu.ui.theme.AppSettings
 import com.shixiaoshi0417.lunexsu.ui.theme.FolkShape
 import com.shixiaoshi0417.lunexsu.ui.theme.animateAsState
