@@ -11,3 +11,4 @@ __pycache__
 /userspace/ksud/.lkm_image_bootstrap.o
 # Generated from the separately verified Sui source-build artifact.
 /userspace/ksud/bin/*/sui/
+/userspace/ksud/tests/sui_safety/target

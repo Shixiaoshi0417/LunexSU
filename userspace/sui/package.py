@@ -33,6 +33,7 @@ PRIMARY_FILES = (
 
 SHARED_FILES = (
     ("sui.dex", "sui.dex", 0o600),
+    ("sui.apk", "sui.apk", 0o644),
     ("sepolicy.rule", "sepolicy.rule", 0o644),
     ("rish", "rish", 0o770),
 )

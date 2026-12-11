@@ -34,6 +34,7 @@ fn expected_files(secondary: &str) -> BTreeMap<String, u32> {
         ("librish.so", 0o644),
         ("zygisk.so", 0o644),
         ("sui.dex", 0o600),
+        ("sui.apk", 0o644),
         ("sepolicy.rule", 0o644),
         ("rish", 0o770),
         ("licenses/LICENSE", 0o644),
