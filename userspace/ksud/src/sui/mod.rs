@@ -1,6 +1,7 @@
 //! Managed Sui is default-off. A verified bundle is not evidence of a running server.
 mod deployment;
 mod identity;
+mod metadata;
 mod payload;
 mod process_helper;
 mod provider;

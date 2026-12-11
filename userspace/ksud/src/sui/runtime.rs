@@ -1,5 +1,5 @@
 //! Explicit, reboot-gated lifecycle. No vendor boot scripts or ADB-root helpers are run.
-use super::{deployment, payload, state, supervision};
+use super::{deployment, metadata, payload, state, supervision};
 use anyhow::{Context, Result, ensure};
 use std::{
     fs::{self, File, OpenOptions},
@@ -263,7 +263,10 @@ fn launch() -> Result<Child> {
     can_start(true)?;
     check_module(&live())?;
     super::register_manager()?;
+    let previous = metadata::snapshot(&live());
     let output = wait_output(app_process("rikka.sui.installer.Installer").arg(live()), 15)?;
+    // Processes that specialized before their metadata existed or changed were not injected.
+    metadata::restart_changed_system(&live(), &previous);
     ensure!(
         output.status.success(),
         "Sui package metadata initialization failed"

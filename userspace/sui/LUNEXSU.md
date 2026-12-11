@@ -69,3 +69,10 @@ renamed into place; legacy migration and cleanup likewise never follow a link. T
 root server reads and replaces `sui_uids.txt` through `/proc/self/fd` of that
 directory, refusing links, FIFOs and oversized files. Only an existing link is
 replaced; nothing outside the directory is opened for writing.
+
+The managed payload ships `sui.apk` beside `sui.dex`; the root server hands it to
+SystemUI through `openApk`, so the permission dialog cannot load without it. After
+the managed launch rewrites the `system_ui`/`settings` metadata, ksud kills only
+processes whose real UID, first `cmdline` argument and start time match the
+changed metadata (never init, system_server or zygote), as the vendored
+`service.sh` does, so SystemUI is injected on the activation boot.

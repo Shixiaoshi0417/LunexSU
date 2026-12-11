@@ -14,6 +14,12 @@ mod identity_tests;
 mod process_helper;
 
 #[cfg(all(test, unix))]
+#[path = "../../../src/sui/metadata.rs"]
+mod metadata;
+#[cfg(all(test, unix))]
+mod metadata_tests;
+
+#[cfg(all(test, unix))]
 #[path = "../../../src/sui/supervision.rs"]
 mod supervision;
 
@@ -59,6 +65,7 @@ mod tests {
             ("librish.so", 0o644),
             ("zygisk.so", 0o644),
             ("sui.dex", 0o600),
+            ("sui.apk", 0o644),
             ("sepolicy.rule", 0o644),
             ("rish", 0o770),
             ("licenses/LICENSE", 0o644),
