@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.shixiaoshi0417.lunexsu.ui.LocalUiMode
 import com.shixiaoshi0417.lunexsu.ui.UiMode
-import com.shixiaoshi0417.lunexsu.ui.theme.KernelSUTheme
+import com.shixiaoshi0417.lunexsu.ui.theme.LunexSUTheme
 import com.shixiaoshi0417.lunexsu.ui.theme.LocalColorMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -66,7 +66,7 @@ class NativeDocumentTest {
     fun loadingPlaceholderPreservesRestoredReadmePosition() {
         val content = mutableStateOf<String?>(null)
         compose.setContent {
-            KernelSUTheme {
+            LunexSUTheme {
                 Readme(content.value, initialIndex = 50) { BasicText("Loading README") }
             }
         }
@@ -95,7 +95,7 @@ class NativeDocumentTest {
         }
         compose.setContent {
             CompositionLocalProvider(LocalUiMode provides UiMode.Miuix) {
-                KernelSUTheme {
+                LunexSUTheme {
                     Readme(readme, baseUrl = "https://modules.kernelsu.org/")
                 }
             }
@@ -127,7 +127,7 @@ class NativeDocumentTest {
         """.trimIndent()
         compose.setContent {
             CompositionLocalProvider(LocalUiMode provides UiMode.Material, LocalUriHandler provides handler) {
-                KernelSUTheme {
+                LunexSUTheme {
                     NativeDocumentContent(changelog, baseUrl = "https://modules.kernelsu.org/") {}
                 }
             }
@@ -186,7 +186,7 @@ class NativeDocumentTest {
             append("</tbody><tbody id='last-group'><tr><td>Final row</td></tr></tbody></table>")
         }
         compose.setContent {
-            KernelSUTheme {
+            LunexSUTheme {
                 Readme(content)
             }
         }
@@ -204,7 +204,7 @@ class NativeDocumentTest {
             append("<li id='last' value='-10000'>Final entry</li></ol></div>")
         }
         compose.setContent {
-            KernelSUTheme {
+            LunexSUTheme {
                 Readme(html)
             }
         }
@@ -231,7 +231,7 @@ class NativeDocumentTest {
         """.trimIndent()
         compose.setContent {
             CompositionLocalProvider(LocalUiMode provides UiMode.Miuix) {
-                KernelSUTheme {
+                LunexSUTheme {
                     NativeDocumentContent(readme, baseUrl = null) {}
                 }
             }
@@ -281,7 +281,7 @@ class NativeDocumentTest {
                 </details>
             """.trimIndent()
             compose.setContent {
-                KernelSUTheme { NativeDocumentContent(html, baseUrl = null) {} }
+                LunexSUTheme { NativeDocumentContent(html, baseUrl = null) {} }
             }
             val expectedHeight = with(compose.density) { 2.dp.toPx() }
             val image = compose.onNodeWithContentDescription("Loaded image")
@@ -308,7 +308,7 @@ class NativeDocumentTest {
         var surface = androidx.compose.ui.graphics.Color.Unspecified
         compose.setContent {
             CompositionLocalProvider(LocalUiMode provides UiMode.Miuix) {
-                KernelSUTheme {
+                LunexSUTheme {
                     surface = MiuixTheme.colorScheme.surface
                     Box(Modifier.width(240.dp).background(surface)) {
                         NativeDocumentContent("<p><code>$hash</code></p>", baseUrl = null) {}
@@ -334,7 +334,7 @@ class NativeDocumentTest {
             </p>
         """.trimIndent()
         compose.setContent {
-            KernelSUTheme {
+            LunexSUTheme {
                 Box(Modifier.width(380.dp)) { NativeDocumentContent(html, baseUrl = null) {} }
             }
         }
@@ -386,7 +386,7 @@ class NativeDocumentTest {
             </svg>
         """.trimIndent()
         compose.setContent {
-            KernelSUTheme { NativeDocumentContent("<p>$svg</p>", baseUrl = null) {} }
+            LunexSUTheme { NativeDocumentContent("<p>$svg</p>", baseUrl = null) {} }
         }
         compose.waitUntil(5_000) {
             val node = compose.onAllNodesWithContentDescription("Inline SVG")
@@ -427,7 +427,7 @@ class NativeDocumentTest {
             ```
         """.trimIndent()
         compose.setContent {
-            KernelSUTheme {
+            LunexSUTheme {
                 CompositionLocalProvider(LocalColorMode provides 1) {
                     NativeDocumentContent(markdown, baseUrl = null, isMarkdown = true) {}
                 }
@@ -454,7 +454,7 @@ class NativeDocumentTest {
             append("""<pre id="example"><code class="language-kotlin">val below = 1</code></pre>""")
         }
         compose.setContent {
-            KernelSUTheme {
+            LunexSUTheme {
                 CompositionLocalProvider(LocalColorMode provides 2) {
                     Readme(html)
                 }
@@ -473,7 +473,7 @@ class NativeDocumentTest {
 
     private fun setPagerDocument(html: String, width: Dp) {
         compose.setContent {
-            KernelSUTheme(uiMode = UiMode.Miuix) {
+            LunexSUTheme(uiMode = UiMode.Miuix) {
                 HorizontalPager(rememberPagerState(pageCount = { 2 }), Modifier.width(width)) { page ->
                     if (page == 0) NativeDocumentContent(html, baseUrl = null) {}
                     else BasicText("Next page")

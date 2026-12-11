@@ -39,7 +39,7 @@ import com.shixiaoshi0417.lunexsu.ui.component.SearchStatus
 import com.shixiaoshi0417.lunexsu.ui.navigation3.LocalNavigator
 import com.shixiaoshi0417.lunexsu.ui.navigation3.Route
 import com.shixiaoshi0417.lunexsu.ui.navigation3.rememberNavigator
-import com.shixiaoshi0417.lunexsu.ui.theme.KernelSUTheme
+import com.shixiaoshi0417.lunexsu.ui.theme.LunexSUTheme
 import com.shixiaoshi0417.lunexsu.ui.theme.ThemeController
 import com.shixiaoshi0417.lunexsu.ui.viewmodel.ModuleViewModel
 import okhttp3.Call
@@ -441,7 +441,7 @@ class ModuleRestorationTest {
             LocalUiMode provides UiMode.Material,
             LocalNavigator provides rememberNavigator(Route.Main),
         ) {
-            KernelSUTheme(ThemeController.getAppSettings(), UiMode.Material) {
+            LunexSUTheme(ThemeController.getAppSettings(), UiMode.Material) {
                 ModulePager(bottomInnerPadding = 0.dp, isCurrentPage = active)
             }
         }
