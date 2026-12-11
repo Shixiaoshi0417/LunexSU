@@ -1,9 +1,9 @@
 package com.shixiaoshi0417.lunexsu.core.tasks
 
+import com.shixiaoshi0417.lunexsu.core.utils.DataSourceChannel
 import org.apache.commons.compress.compressors.lz4.FramedLZ4CompressorInputStream
 import org.apache.commons.compress.compressors.xz.XZCompressorInputStream
 import org.apache.commons.io.IOUtils
-import com.shixiaoshi0417.lunexsu.core.utils.DataSourceChannel
 import java.io.ByteArrayInputStream
 import java.io.DataInputStream
 import java.io.File

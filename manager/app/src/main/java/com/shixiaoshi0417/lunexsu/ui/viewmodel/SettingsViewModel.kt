@@ -57,7 +57,6 @@ class SettingsViewModel(
             val pagerInterceptionMode = repo.pagerInterceptionMode
             val enableBlur = repo.enableBlur
             val enableFloatingBottomBar = repo.enableFloatingBottomBar
-            val enableFloatingBottomBarBlur = repo.enableFloatingBottomBarBlur
             val enableNavigationBadge = repo.enableNavigationBadge
             val pageScale = repo.pageScale
             val moduleDescriptionMaxLines = repo.moduleDescriptionMaxLines
@@ -128,7 +127,6 @@ class SettingsViewModel(
                     pagerInterceptionMode = pagerInterceptionMode,
                     enableBlur = enableBlur,
                     enableFloatingBottomBar = enableFloatingBottomBar,
-                    enableFloatingBottomBarBlur = enableFloatingBottomBarBlur,
                     enableNavigationBadge = enableNavigationBadge,
                     pageScale = pageScale,
                     moduleDescriptionMaxLines = moduleDescriptionMaxLines,
@@ -312,7 +310,8 @@ class SettingsViewModel(
 
     fun setPagerInterceptionMode(mode: Int) {
         repo.pagerInterceptionMode = mode
-        _uiState.update { it.copy(pagerInterceptionMode = mode.coerceIn(0, 2)) }
+        val savedMode = repo.pagerInterceptionMode
+        _uiState.update { it.copy(pagerInterceptionMode = savedMode) }
     }
 
     fun setEnableBlur(enabled: Boolean) {
@@ -323,11 +322,6 @@ class SettingsViewModel(
     fun setEnableFloatingBottomBar(enabled: Boolean) {
         repo.enableFloatingBottomBar = enabled
         _uiState.update { it.copy(enableFloatingBottomBar = enabled) }
-    }
-
-    fun setEnableFloatingBottomBarBlur(enabled: Boolean) {
-        repo.enableFloatingBottomBarBlur = enabled
-        _uiState.update { it.copy(enableFloatingBottomBarBlur = enabled) }
     }
 
     fun setEnableNavigationBadge(enabled: Boolean) {
@@ -450,7 +444,25 @@ class SettingsViewModel(
     fun setZygiskEnabled(enabled: Boolean) {
         if (!_uiState.value.zygiskSwitchEnabled) return
         dismissZnnRiskDialog()
-        applyZygisk(if (enabled) BuiltinZygisk.defaultBackend ?: return else null)
+        if (enabled) {
+            if (!_uiState.value.zygiskEnabled) _uiState.update { it.copy(showZygiskEnableDialog = true) }
+        } else {
+            dismissZygiskEnableDialog()
+            applyZygisk(null)
+        }
+    }
+
+    fun dismissZygiskEnableDialog() {
+        _uiState.update { it.copy(showZygiskEnableDialog = false) }
+    }
+
+    fun confirmZygiskEnable() {
+        val state = _uiState.value
+        if (!state.showZygiskEnableDialog) return
+        dismissZygiskEnableDialog()
+        if (!state.canConfirmZygiskEnable) return
+        // BuiltinZygisk re-reads both directories under its mutex before any mutation.
+        applyZygisk(state.zygiskSelected)
     }
 
     fun setZygiskBackend(backend: ZygiskBackend) {

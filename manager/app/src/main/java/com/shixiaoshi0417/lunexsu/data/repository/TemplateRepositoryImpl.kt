@@ -1,6 +1,7 @@
 package com.shixiaoshi0417.lunexsu.data.repository
 
 import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.shixiaoshi0417.lunexsu.data.model.TemplateInfo
@@ -8,6 +9,8 @@ import com.shixiaoshi0417.lunexsu.ksuApp
 import com.shixiaoshi0417.lunexsu.ui.util.ProfileCommand
 import com.shixiaoshi0417.lunexsu.ui.util.getAppProfileTemplate
 import com.shixiaoshi0417.lunexsu.ui.util.listAppProfileTemplates
+import com.shixiaoshi0417.lunexsu.ui.util.readBody
+import com.shixiaoshi0417.lunexsu.ui.util.readJson
 import com.shixiaoshi0417.lunexsu.ui.util.setAppProfileTemplate
 import okhttp3.Request
 import org.json.JSONArray
@@ -32,7 +35,7 @@ class TemplateRepositoryImpl(
                 fetchRemoteTemplates()
             }
             listAppProfileTemplates().mapNotNull { getTemplateInfoById(it) }
-        }
+        }.onFailure { if (it is CancellationException) throw it }
     }
 
     override suspend fun importTemplates(jsonString: String): Result<Unit> = withContext(Dispatchers.IO) {
@@ -88,53 +91,41 @@ class TemplateRepositoryImpl(
         }
     }
 
-    private fun fetchRemoteTemplates() {
+    private suspend fun fetchRemoteTemplates() {
         runCatching {
-            ksuApp.okhttpClient.newCall(
+            val remoteTemplateIds = ksuApp.okhttpClient.newCall(
                 Request.Builder().url(TEMPLATE_INDEX_URL).build()
-            ).execute().use { response ->
-                if (!response.isSuccessful) {
-                    return
+            ).readBody { JSONArray(it.string()) }
+            Log.i(TAG, "fetchRemoteTemplates: $remoteTemplateIds")
+            for (i in 0 until remoteTemplateIds.length()) {
+                val id = remoteTemplateIds.get(i) as? String
+                if (id == null || !ProfileCommand.isValidId(id)) {
+                    Log.e(TAG, "Ignore invalid remote template ID at index $i")
+                    continue
                 }
-                val remoteTemplateIds = JSONArray(response.body.string())
-                Log.i(TAG, "fetchRemoteTemplates: $remoteTemplateIds")
-                (0 until remoteTemplateIds.length()).forEach { i ->
-                    val id = remoteTemplateIds.get(i) as? String
-                    if (id == null || !ProfileCommand.isValidId(id)) {
-                        Log.e(TAG, "Ignore invalid remote template ID at index $i")
-                        return@forEach
-                    }
-                    Log.i(TAG, "fetch template: $id")
-                    val templateJson = ksuApp.okhttpClient.newCall(
+                Log.i(TAG, "fetch template: $id")
+                runCatching {
+                    val json = ksuApp.okhttpClient.newCall(
                         Request.Builder().url(TEMPLATE_URL.format(id)).build()
-                    ).runCatching {
-                        execute().use { response ->
-                            if (!response.isSuccessful) {
-                                return@forEach
-                            }
-                            response.body.string()
+                    ).readJson()
+                    val template = TemplateInfo.fromJSON(json)
+                    if (template != null) {
+                        require(json.get("id") == id && template.id == id && ProfileCommand.isValidId(template.id)) {
+                            "Remote template ID does not match its index entry"
                         }
-                    }.getOrNull() ?: return@forEach
-                    Log.i(TAG, "template: $templateJson")
-
-                    // validate remote template
-                    runCatching {
-                        val json = JSONObject(templateJson)
-                        TemplateInfo.fromJSON(json)?.let { template ->
-                            require(json.get("id") == id && template.id == id && ProfileCommand.isValidId(template.id)) {
-                                "Remote template ID does not match its index entry"
-                            }
-                            // force local template
-                            json.put("local", false)
-                            check(storeTemplate(id, json.toString())) { "Failed to save remote template $id" }
-                        }
-                    }.onFailure {
-                        Log.e(TAG, "ignore invalid template: $it", it)
-                        return@forEach
+                        // force local template
+                        json.put("local", false)
+                        check(storeTemplate(id, json.toString())) { "Failed to save remote template $id" }
                     }
+                }.onFailure {
+                    if (it is CancellationException) throw it
+                    Log.e(TAG, "ignore unavailable or invalid template: $id", it)
                 }
             }
-        }.onFailure { Log.e(TAG, "fetchRemoteTemplates: $it", it) }
+        }.onFailure {
+            if (it is CancellationException) throw it
+            Log.e(TAG, "fetchRemoteTemplates: $it", it)
+        }
     }
 
     private fun getTemplateInfoById(id: String): TemplateInfo? {

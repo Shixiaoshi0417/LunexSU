@@ -273,4 +273,8 @@
     <string name="my_themes_delete_title">Șterge tema</string>
     <string name="my_themes_delete_message">Ștergi „%1$s”?</string>
     <string name="my_themes_delete">Șterge</string>
+    <string name="settings_theme_pure_black">Fundal negru pur</string>
+    <string name="settings_theme_pure_black_summary">Folosește un fundal negru pur în modul întunecat</string>
+    <string name="settings_theme_group_interface">Interfață</string>
+    <string name="settings_theme_group_navigation">Navigare</string>
 </resources>

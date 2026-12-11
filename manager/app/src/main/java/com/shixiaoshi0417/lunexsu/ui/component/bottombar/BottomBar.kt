@@ -42,7 +42,7 @@ import top.yukonga.miuix.kmp.utils.springAnimateToPage
 class MainPagerState(
     val pagerState: PagerState,
     private val coroutineScope: CoroutineScope,
-    private val animatePageChanges: Boolean,
+    private val animatePageChanges: () -> Boolean,
 ) {
     var selectedPage by mutableIntStateOf(pagerState.currentPage)
         private set
@@ -63,7 +63,7 @@ class MainPagerState(
         navJob = coroutineScope.launch {
             val myJob = coroutineContext.job
             try {
-                if (animatePageChanges) {
+                if (animatePageChanges()) {
                     pagerState.springAnimateToPage(targetIndex)
                 } else {
                     pagerState.scrollToPage(targetIndex)
@@ -90,10 +90,11 @@ class MainPagerState(
 fun rememberMainPagerState(
     pagerState: PagerState,
     coroutineScope: CoroutineScope = rememberCoroutineScope(),
-    animatePageChanges: Boolean = true,
+    animatePageChanges: () -> Boolean = { true },
 ): MainPagerState {
-    return remember(pagerState, coroutineScope, animatePageChanges) {
-        MainPagerState(pagerState, coroutineScope, animatePageChanges)
+    val latest = androidx.compose.runtime.rememberUpdatedState(animatePageChanges)
+    return remember(pagerState, coroutineScope) {
+        MainPagerState(pagerState, coroutineScope) { latest.value() }
     }
 }
 
@@ -168,17 +169,5 @@ fun BottomBar(
         UiMode.Miuix -> BottomBarMiuix(blurBackdrop, backdrop, navigationBadge, modifier)
         UiMode.Material -> if (LocalFinaThemeUi.current) FinaBottomBar(navigationBadge)
             else BottomBarMaterial(navigationBadge)
-    }
-}
-
-@Composable
-fun SideRail(
-    navigationBadge: NavigationBadgeState,
-    modifier: Modifier = Modifier,
-) {
-    when (LocalUiMode.current) {
-        UiMode.Miuix -> NavigationRailMiuix(navigationBadge, modifier)
-        UiMode.Material -> if (LocalFinaThemeUi.current) FinaNavigationRail(navigationBadge, modifier)
-            else NavigationRailMaterial(navigationBadge, modifier)
     }
 }

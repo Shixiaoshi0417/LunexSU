@@ -148,4 +148,8 @@
     <string name="my_themes_delete_title">အပြင်အဆင် ဖျက်ရန်</string>
     <string name="my_themes_delete_message">“%1$s” ကို ဖျက်မလား?</string>
     <string name="my_themes_delete">ဖျက်ရန်</string>
+    <string name="settings_theme_pure_black">အနက်ရောင်စစ်စစ် နောက်ခံ</string>
+    <string name="settings_theme_pure_black_summary">အမှောင်မုဒ်တွင် အနက်ရောင်စစ်စစ် နောက်ခံကို အသုံးပြုပါ</string>
+    <string name="settings_theme_group_interface">မျက်နှာပြင်</string>
+    <string name="settings_theme_group_navigation">လမ်းညွှန်မှု</string>
 </resources>

@@ -73,25 +73,25 @@ class ZygiskZipTests(unittest.TestCase):
         match = re.search(r'val nextNextZip = PinnedAsset\(\s*"([^"]+)",\s*"([0-9a-f]{64})"', build)
         self.assertIsNotNone(match)
         url, digest = match.groups()
-        self.assertEqual(url, "https://github.com/VeryBaaad/ZNNext/releases/download/"
-                              "v2.22.0.1/ZNNext-v2.22.0.1-458-952f9de-release.zip")
-        self.assertEqual(digest, "cd07fcc82001fb8543df1e3330226ef74139c137a242d76900b0c5d39b64238a")
+        self.assertEqual(url, "https://github.com/Rouyashiki/ZNNext/releases/download/"
+                              "v2.23.0/ZNNext-v2.23.0-519-aee2166-release.zip")
+        self.assertEqual(digest, "3fbabe764591d9a91822c2bef2dd9c7a913f476e51697d35388c386d288f409b")
         stored = re.search(r'val nextNextStoredSha256 = "([0-9a-f]{64})"', build).group(1)
-        self.assertEqual(stored, "5ffd21747a4755efc9642ca02886db6ee5f6d4f5d28f3ff04bdfdf899db8f6fc")
+        self.assertEqual(stored, "16f282f3706dce0da0b77bb6ddb99e7ce038aefaa69dddb0a8d7538fea25b3e1")
         for value in (url.rsplit("/", 1)[-1], digest, stored):
             self.assertIn(value, docs)
 
     def test_nextnext_source_and_license_are_commit_pinned(self):
-        commit = "952f9de9a702654504653510369d663d8dd0a3a3"
+        commit = "aee2166ea165f8243ddf54048028baee688f9f1c"
         build = (ROOT / "manager/app/build.gradle.kts").read_text(encoding="utf-8")
         docs = (ROOT / "docs/lunexsu-zygisk.md").read_text(encoding="utf-8")
-        self.assertIn(f"https://raw.githubusercontent.com/VeryBaaad/ZNNext/{commit}/LICENSE", build)
-        self.assertIn(f"https://raw.githubusercontent.com/VeryBaaad/ZNNext/{commit}/LICENSE-DCLPL", build)
-        self.assertIn(f"https://github.com/VeryBaaad/ZNNext/tree/{commit}", docs)
+        self.assertIn(f"https://raw.githubusercontent.com/Rouyashiki/ZNNext/{commit}/LICENSE", build)
+        self.assertIn(f"https://raw.githubusercontent.com/Rouyashiki/ZNNext/{commit}/LICENSE-DCLPL", build)
+        self.assertIn(f"https://github.com/Rouyashiki/ZNNext/tree/{commit}", docs)
 
     def test_demo_nextnext_version_matches_bundle(self):
         demo = ROOT / "manager/app/src/noRootDemo/java/com/shixiaoshi0417/lunexsu/data/zygisk/DemoBuiltinZygisk.kt"
-        self.assertIn('ZygiskModule.NextNext.moduleId to ZygiskModuleVersion(installed = "2.22.0.1 (DEMO)")',
+        self.assertIn('ZygiskModule.NextNext.moduleId to ZygiskModuleVersion(installed = "2.23.0 (DEMO)")',
                       demo.read_text(encoding="utf-8"))
 
 

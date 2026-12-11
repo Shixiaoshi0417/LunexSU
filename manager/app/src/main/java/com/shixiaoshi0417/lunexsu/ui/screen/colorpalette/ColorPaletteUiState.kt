@@ -1,11 +1,11 @@
 package com.shixiaoshi0417.lunexsu.ui.screen.colorpalette
 
 import androidx.compose.runtime.Immutable
-import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.shixiaoshi0417.lunexsu.ui.screen.settings.SettingsUiState
 import com.shixiaoshi0417.lunexsu.ui.theme.ColorContrast
 import com.shixiaoshi0417.lunexsu.ui.theme.ColorMode
+import com.shixiaoshi0417.lunexsu.ui.theme.PaletteStyle
 
 @Immutable
 data class ColorPaletteUiState(
@@ -27,7 +27,6 @@ data class ColorPaletteScreenActions(
     val onSetColorSpec: (String) -> Unit,
     val onSetEnableBlur: (Boolean) -> Unit,
     val onSetEnableFloatingBottomBar: (Boolean) -> Unit,
-    val onSetEnableFloatingBottomBarBlur: (Boolean) -> Unit,
     val onSetEnableNavigationBadge: (Boolean) -> Unit,
     val onSetEnablePredictiveBack: (Boolean) -> Unit,
     val onSetEnableSwipeDismiss: (Boolean) -> Unit,

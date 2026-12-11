@@ -7,7 +7,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.shixiaoshi0417.lunexsu.LunexSUApplication
 import com.shixiaoshi0417.lunexsu.ui.LocalUiMode
@@ -16,6 +15,7 @@ import com.shixiaoshi0417.lunexsu.ui.navigation3.LocalNavigator
 import com.shixiaoshi0417.lunexsu.ui.navigation3.Route
 import com.shixiaoshi0417.lunexsu.ui.theme.ColorContrast
 import com.shixiaoshi0417.lunexsu.ui.theme.ColorMode
+import com.shixiaoshi0417.lunexsu.ui.theme.PaletteStyle
 import com.shixiaoshi0417.lunexsu.ui.viewmodel.SettingsViewModel
 
 @Composable
@@ -53,7 +53,6 @@ fun ColorPaletteScreen() {
         onSetColorSpec = viewModel::setColorSpec,
         onSetEnableBlur = viewModel::setEnableBlur,
         onSetEnableFloatingBottomBar = viewModel::setEnableFloatingBottomBar,
-        onSetEnableFloatingBottomBarBlur = viewModel::setEnableFloatingBottomBarBlur,
         onSetEnableNavigationBadge = viewModel::setEnableNavigationBadge,
         onSetEnablePredictiveBack = {
             viewModel.setEnablePredictiveBack(it)

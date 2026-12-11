@@ -223,4 +223,8 @@
     <string name="my_themes_delete_title">थीम हटाएँ</string>
     <string name="my_themes_delete_message">“%1$s” हटाएँ?</string>
     <string name="my_themes_delete">हटाएँ</string>
+    <string name="settings_theme_pure_black">पूरी तरह काली पृष्ठभूमि</string>
+    <string name="settings_theme_pure_black_summary">डार्क मोड में पूरी तरह काली पृष्ठभूमि इस्तेमाल करें</string>
+    <string name="settings_theme_group_interface">इंटरफ़ेस</string>
+    <string name="settings_theme_group_navigation">नेविगेशन</string>
 </resources>

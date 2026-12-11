@@ -286,4 +286,8 @@
     <string name="my_themes_delete_title">Slet tema</string>
     <string name="my_themes_delete_message">Slet »%1$s«?</string>
     <string name="my_themes_delete">Slet</string>
+    <string name="settings_theme_pure_black">Helt sort baggrund</string>
+    <string name="settings_theme_pure_black_summary">Brug en helt sort baggrund i mørk tilstand</string>
+    <string name="settings_theme_group_interface">Brugerflade</string>
+    <string name="settings_theme_group_navigation">Navigation</string>
 </resources>

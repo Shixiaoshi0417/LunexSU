@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -14,11 +15,14 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.shixiaoshi0417.lunexsu.R
 import com.shixiaoshi0417.lunexsu.ui.LocalUiMode
@@ -30,7 +34,14 @@ import com.shixiaoshi0417.lunexsu.ui.component.material.SegmentedColumnScope
 import com.shixiaoshi0417.lunexsu.ui.component.material.SegmentedColumn as MaterialGroup
 import com.shixiaoshi0417.lunexsu.ui.component.material.SegmentedListItem as MaterialItem
 import com.shixiaoshi0417.lunexsu.ui.component.material.SegmentedSwitchItem as MaterialSwitch
+import com.shixiaoshi0417.lunexsu.ui.component.material.expressiveTopAppBarColors
+import com.shixiaoshi0417.lunexsu.ui.theme.LocalEnableBlur
+import com.shixiaoshi0417.lunexsu.ui.theme.pack.LocalFinaThemeUi
+import com.shixiaoshi0417.lunexsu.ui.util.BlurredBar
+import com.shixiaoshi0417.lunexsu.ui.util.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
 import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
@@ -45,37 +56,63 @@ private val miuix: Boolean
 @Composable
 internal fun SusfsNativeColors(content: @Composable () -> Unit) {
     val colors = MiuixTheme.colorScheme
+    val native = MiuixTheme.textStyles
     MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(
         primary = colors.primary, error = colors.error, onSurface = colors.onBackground,
         onSurfaceVariant = colors.onSurfaceVariantSummary, surface = colors.background,
         surfaceContainerLow = colors.surface, secondaryContainer = colors.secondary,
         onSecondaryContainer = colors.onBackground,
+    ), typography = MaterialTheme.typography.copy(
+        bodyLarge = native.main,
+        bodyMedium = native.body2,
+        bodySmall = native.footnote1,
+        titleSmall = native.subtitle,
+        titleLarge = native.title4.copy(fontWeight = FontWeight.Medium),
+        labelLarge = native.button,
     )) {
-        // MIUIX and Material use separate content-color locals. Material Text/Icon
-        // must inherit the native foreground, not Material's default black.
-        CompositionLocalProvider(LocalContentColor provides colors.onBackground, content = content)
+        // Shared Material slots inherit native font metrics as well as native colors.
+        // Replace the style rather than merging unspecified native line height/tracking.
+        CompositionLocalProvider(LocalContentColor provides colors.onBackground,
+            LocalTextStyle provides native.main, content = content)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SusfsScaffold(busy: Boolean, back: () -> Unit, refresh: () -> Unit,
+    title: String = stringResource(R.string.susfs_title),
     content: @Composable (PaddingValues) -> Unit) {
-    val title = stringResource(R.string.susfs_title)
     if (miuix) {
-        // Shared editor text and tab indicators follow the native MIUIX palette too.
+        val scrollBehavior = MiuixScrollBehavior()
+        val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
         SusfsNativeColors {
-            MiuixScaffold(topBar = {
-                MiuixTopAppBar(title = title, navigationIcon = {
-                    MiuixIconButton(onClick = back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.susfs_back)) }
-                }, actions = { TextButton(enabled = !busy, onClick = refresh) { Text(stringResource(R.string.susfs_refresh)) } })
-            }, popupHost = {}, content = content)
+            MiuixScaffold(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), topBar = {
+                BlurredBar(backdrop) {
+                    MiuixTopAppBar(title = title, navigationIcon = {
+                        MiuixIconButton(onClick = back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.susfs_back)) }
+                    }, actions = { TextButton(enabled = !busy, onClick = refresh) { Text(stringResource(R.string.susfs_refresh)) } },
+                        scrollBehavior = scrollBehavior,
+                        color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface)
+                }
+            }, popupHost = {}) { padding ->
+                Box(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) { content(padding) }
+            }
         }
     } else {
-        ExpressiveScaffold(topBar = {
-            LargeFlexibleTopAppBar(title = { Text(title) }, navigationIcon = {
-                IconButton(onClick = back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.susfs_back)) }
-            }, actions = { TextButton(enabled = !busy, onClick = refresh) { Text(stringResource(R.string.susfs_refresh)) } })
+        val fina = LocalFinaThemeUi.current
+        val scrollBehavior = if (fina) TopAppBarDefaults.pinnedScrollBehavior()
+            else TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+        val navigation: @Composable () -> Unit = {
+            IconButton(onClick = back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.susfs_back)) }
+        }
+        val actions: @Composable RowScope.() -> Unit = {
+            TextButton(enabled = !busy, onClick = refresh) { Text(stringResource(R.string.susfs_refresh)) }
+        }
+        ExpressiveScaffold(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), topBar = {
+            if (fina) TopAppBar(title = { Text(title) }, navigationIcon = navigation, actions = actions,
+                scrollBehavior = scrollBehavior, colors = expressiveTopAppBarColors())
+            else LargeFlexibleTopAppBar(title = { Text(title) }, navigationIcon = navigation, actions = actions,
+                scrollBehavior = scrollBehavior, colors = expressiveTopAppBarColors())
         }, content = content)
     }
 }
@@ -148,7 +185,6 @@ internal fun AlertDialog(onDismissRequest: () -> Unit, title: @Composable () -> 
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 dismissButton?.invoke()
-                Spacer(Modifier.width(12.dp))
                 confirmButton()
             }
         }
@@ -158,23 +194,34 @@ internal fun AlertDialog(onDismissRequest: () -> Unit, title: @Composable () -> 
 
 @Composable
 internal fun OutlinedTextField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier,
-    singleLine: Boolean = false, minLines: Int = 1, label: (@Composable () -> Unit)? = null,
+    singleLine: Boolean = false, minLines: Int = 1, label: String = "",
     placeholder: (@Composable () -> Unit)? = null, isError: Boolean = false) {
-    if (miuix) Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        label?.invoke()
-        MiuixTextField(value = value, onValueChange = onValueChange, singleLine = singleLine, modifier = Modifier.fillMaxWidth())
-        if (isError) Text(stringResource(R.string.susfs_path_invalid), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-    } else androidx.compose.material3.OutlinedTextField(value = value, onValueChange = onValueChange,
-        modifier = modifier, singleLine = singleLine, minLines = minLines, label = label, placeholder = placeholder, isError = isError)
+    if (miuix) MiuixTextField(value = value, onValueChange = onValueChange, label = label,
+        singleLine = singleLine, minLines = minLines, modifier = modifier,
+        colors = top.yukonga.miuix.kmp.basic.TextFieldDefaults.textFieldColors(
+            borderColor = if (isError) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.primary,
+            labelColor = if (isError) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSecondaryContainer))
+    else androidx.compose.material3.OutlinedTextField(value = value, onValueChange = onValueChange,
+        modifier = modifier, singleLine = singleLine, minLines = minLines, label = { Text(label) }, placeholder = placeholder, isError = isError)
 }
 
 @Composable
 internal fun TextButton(onClick: () -> Unit, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
-    if (miuix) Row(Modifier.padding(2.dp).background(MiuixTheme.colorScheme.secondary, RoundedCornerShape(16.dp))
-        .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-        .alpha(if (enabled) 1f else 0.38f).heightIn(min = 48.dp).padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, content = content)
-    else FolkTextButton(onClick = onClick, enabled = enabled, content = content)
+    if (miuix) CompositionLocalProvider(LocalTextStyle provides MiuixTheme.textStyles.button) {
+        Row(Modifier.background(MiuixTheme.colorScheme.secondary, RoundedCornerShape(16.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.38f).heightIn(min = 48.dp).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, content = content)
+    } else FolkTextButton(onClick = onClick, enabled = enabled, content = content)
+}
+
+@Composable
+internal fun SusfsRemoveButton(enabled: Boolean, onClick: () -> Unit) {
+    val icon: @Composable () -> Unit = {
+        Icon(Icons.Rounded.DeleteOutline, contentDescription = stringResource(R.string.susfs_remove))
+    }
+    if (miuix) MiuixIconButton(modifier = Modifier.size(48.dp), enabled = enabled, onClick = onClick, content = icon)
+    else IconButton(modifier = Modifier.size(48.dp), enabled = enabled, onClick = onClick, content = icon)
 }
 
 @Composable

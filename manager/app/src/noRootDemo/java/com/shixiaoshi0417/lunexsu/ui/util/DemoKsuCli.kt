@@ -46,7 +46,7 @@ suspend fun getFeatureStatus(feature: String) = "supported"
 suspend fun getFeaturePersistValue(feature: String): Long? = DemoState.features.getOrDefault(feature, 1)
 suspend fun getFeatureValue(feature: String): Long? = getFeaturePersistValue(feature)
 fun install() = Unit
-fun listModules(): String = JSONArray().apply {
+fun listModules(@Suppress("UNUSED_PARAMETER") requireSuccess: Boolean = false): String = JSONArray().apply {
     DemoState.moduleRows().forEach { (id, enabled, removed) -> put(JSONObject()
         .put("id", id).put("name", "[DEMO] $id").put("author", "LunexSU UI Demo")
         .put("version", "1.0-demo").put("versionCode", 1).put("description", DemoState.NOTICE)

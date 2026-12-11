@@ -42,9 +42,9 @@ import com.shixiaoshi0417.lunexsu.BuildConfig
 import com.shixiaoshi0417.lunexsu.R
 import com.shixiaoshi0417.lunexsu.ui.component.dialog.rememberLoadingDialog
 import com.shixiaoshi0417.lunexsu.ui.util.getBugreportFile
+import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
 
 private tailrec fun Context.findComponentActivity(): ComponentActivity? {
     return when (this) {

@@ -280,4 +280,8 @@
     <string name="my_themes_delete_title">حذف المظهر</string>
     <string name="my_themes_delete_message">حذف \"%1$s\"؟</string>
     <string name="my_themes_delete">حذف</string>
+    <string name="settings_theme_pure_black">خلفية سوداء خالصة</string>
+    <string name="settings_theme_pure_black_summary">استخدم خلفية سوداء خالصة في الوضع الداكن</string>
+    <string name="settings_theme_group_interface">الواجهة</string>
+    <string name="settings_theme_group_navigation">التنقل</string>
 </resources>

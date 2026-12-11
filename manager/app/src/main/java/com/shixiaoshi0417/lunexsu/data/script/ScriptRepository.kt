@@ -20,6 +20,8 @@ import com.shixiaoshi0417.lunexsu.Natives
 import com.shixiaoshi0417.lunexsu.data.registry.DownloadVerificationException
 import com.shixiaoshi0417.lunexsu.data.registry.RegistryDownloadStore
 import com.shixiaoshi0417.lunexsu.data.registry.copyForInstall
+import com.shixiaoshi0417.lunexsu.data.script.ScriptRepository.released
+import com.shixiaoshi0417.lunexsu.data.script.ScriptRepository.root
 import com.shixiaoshi0417.lunexsu.ksuApp
 import com.shixiaoshi0417.lunexsu.ui.util.removeAsRoot
 import java.io.File

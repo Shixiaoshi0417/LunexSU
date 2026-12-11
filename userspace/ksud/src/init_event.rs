@@ -8,6 +8,29 @@ use anyhow::{Context, Result};
 use log::{error, info, warn};
 use std::{path::Path, time::Instant};
 
+fn request_fastbootd_reboot() -> bool {
+    // Android init uses bootloader fastboot when dynamic partitions are disabled
+    if !matches!(
+        utils::getprop("ro.boot.dynamic_partitions").as_deref(),
+        Some("1" | "y" | "yes" | "on" | "true")
+    ) {
+        info!("fastbootd rescue skipped: dynamic partitions are not enabled");
+        return false;
+    }
+
+    // SAFETY: Both C strings are NUL-terminated and valid for this call
+    let ret = unsafe {
+        libc::__system_property_set(c"sys.powerctl".as_ptr(), c"reboot,fastboot".as_ptr())
+    };
+    if ret != 0 {
+        warn!("failed to request fastbootd reboot ({ret}), continue normal boot");
+        return false;
+    }
+
+    info!("fastbootd rescue requested, rebooting through Android init");
+    true
+}
+
 pub fn on_post_fs_data() -> Result<()> {
     if let Err(e) = ksucalls::ensure_uapi_version_matched() {
         error!("{e:#}, skip on_post_fs_data");
@@ -15,6 +38,10 @@ pub fn on_post_fs_data() -> Result<()> {
     }
 
     ksucalls::report_post_fs_data();
+
+    if ksucalls::check_kernel_fastbootd() && request_fastbootd_reboot() {
+        return Ok(());
+    }
 
     utils::umask(0);
 
@@ -69,6 +96,17 @@ pub fn on_post_fs_data() -> Result<()> {
 
     if let Err(e) = prune_modules() {
         warn!("prune modules failed: {e}");
+    }
+
+    // Fail closed before loading policy or running any module's Zygisk startup scripts.
+    crate::sui::reconcile_boot()?;
+
+    if let Err(e) = crate::zygisk::reconcile(
+        Path::new(defs::MODULE_DIR),
+        Path::new(defs::MODULE_UPDATE_DIR),
+    ) {
+        // The per-module gate still suppresses conflicting injector scripts on errors.
+        warn!("reconcile built-in Zygisk providers failed: {e}");
     }
 
     // Refresh /metadata/watchdog/ksu/{modules.rc,preinit/} so the next boot's kernel hook sees the
@@ -179,6 +217,7 @@ pub fn on_services() {
 
     info!("on_services triggered!");
     run_stage("service", ScriptWait::NoWait);
+    crate::sui::boot_services();
 }
 
 pub fn on_boot_completed() {

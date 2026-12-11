@@ -2,7 +2,6 @@ package com.shixiaoshi0417.lunexsu.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.shixiaoshi0417.lunexsu.ui.theme.pack.ThemePackSchema
 import org.junit.Assert.assertEquals

@@ -148,7 +148,6 @@
     <string name="settings_pager_gesture_mode">頁面切換手勢</string>
     <string name="settings_pager_gesture_native">預設</string>
     <string name="settings_pager_gesture_cross_axis">跨軸攔截</string>
-    <string name="settings_pager_gesture_ios_like">iOS 風格</string>
     <string name="settings_module_check_update">檢查模組更新</string>
     <string name="grant_root_failed">授予 Root 權限失敗！</string>
     <string name="home_pr_build_warning">此為 PR 除錯版本，切勿於正式環境使用！</string>
@@ -219,6 +218,10 @@
     <string name="settings_theme_mode_system">跟隨系統</string>
     <string name="settings_theme_mode_light">淺色模式</string>
     <string name="settings_theme_mode_dark">深色模式</string>
+    <string name="settings_theme_pure_black">純黑背景</string>
+    <string name="settings_theme_pure_black_summary">深色模式下使用純黑背景</string>
+    <string name="settings_theme_group_interface">介面</string>
+    <string name="settings_theme_group_navigation">導覽</string>
     <string name="settings_monet">啟用 Monet 配色</string>
     <string name="settings_key_color">主題色</string>
     <string name="settings_key_color_default">預設</string>
@@ -227,7 +230,7 @@
     <string name="settings_page_scale">介面縮放</string>
     <string name="settings_page_scale_summary">調整介面顯示比例</string>
     <string name="settings_module_description_max_lines">模組描述最大行數</string>
-    <string name="settings_module_description_max_lines_summary">超過此行數的模組介紹將自動折疊，點擊卡片可展開全文</string>
+    <string name="settings_module_description_max_lines_summary">超出行數的描述自動摺疊，點按卡片展開全文</string>
     <string name="unit_lines">行</string>
     <string name="settings_color_spec">色彩規範</string>
     <string name="settings_color_style">色彩風格</string>
@@ -269,9 +272,6 @@
     <string name="settings_enable_blur">模糊</string>
     <string name="settings_enable_blur_summary">啟用頂部及底部欄的模糊效果</string>
     <string name="settings_floating_bottom_bar">懸浮底部欄</string>
-    <string name="settings_floating_bottom_bar_summary">使用 Apple 風格懸浮底部欄</string>
-    <string name="settings_enable_glass">液態玻璃</string>
-    <string name="settings_enable_glass_summary">為懸浮底部欄啟用液態玻璃效果</string>
     <string name="show_only_primary_user_apps">僅顯示主要使用者 App</string>
     <string name="settings_auto_jailbreak">自動越獄</string>
     <string name="settings_auto_jailbreak_summary">開機時若偵測到寬容模式 SELinux，將自動使用 Magica 提升權限（需授予本程式背景啟動權限）</string>
@@ -302,6 +302,10 @@
     <string name="home_zygisk_observation_hint">模組標記及程序檢測不代表注入成功。未發現 ptrace 監視程序，亦不能判定 NeoZygisk 或 ZNN 是否運行。</string>
     <string name="home_zygisk_query_hint">需要可用的 Core 授權與 Root Shell；已授權時可稍後重試。查詢失敗不代表已關閉。</string>
     <string name="settings_zygisk_summary">預設關閉，開啟後使用 ReZygisk。每次變更都需重新啟動後生效</string>
+    <string name="settings_zygisk_enable_title">開啟內置 Zygisk？</string>
+    <string name="settings_zygisk_enable_confirm">下次開機啟用</string>
+    <string name="settings_zygisk_enable_warning">完整重新啟動後，LunexSU 會在模組啟動前停用已知模組 ID 為 rezygisk 及 zygisksu 的衝突注入器（Re/Vex、Neo/Zygisk Next），不會停用 LSPosed、Sui 或一般 Zygisk 外掛。\n\n外部模組若佔用了所選內置後端的相同 ID，不會被覆蓋，請先手動解除安裝並重新啟動。未知注入器及模組目錄外的全域啟動掛鈎不在自動處理範圍內，請手動排除衝突。現在不會停止正在執行的注入器。\n\n外部模組的停用標記會保留，關閉內置後亦不會自動恢復。請在關閉內置並重新啟動後再自行恢復外部模組。必須完整重新啟動，不保證相容性或故障恢復。</string>
+    <string name="settings_zygisk_external_boot">開啟內置後，外部注入器「%s」將在開機時停用</string>
     <string name="settings_zygisk_running">%s 運行中</string>
     <string name="settings_zygisk_not_running">%s 已啟用，但目前未運行</string>
     <string name="settings_zygisk_pending_enable">待重新啟動生效：重新啟動後啟用 %s</string>
