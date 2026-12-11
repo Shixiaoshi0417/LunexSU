@@ -314,6 +314,7 @@ class MainActivity : ComponentActivity() {
                             themeEntry<Route.Main>(swipeDismiss = swipeDismiss) { mainScreenEntry(it) }
                             themeEntry<Route.About>(swipeDismiss = swipeDismiss) { AboutScreen() }
                             themeEntry<Route.Susfs>(swipeDismiss = swipeDismiss) { com.shixiaoshi0417.lunexsu.ui.screen.susfs.SusfsScreen() }
+                            themeEntry<Route.Sui>(swipeDismiss = swipeDismiss) { com.shixiaoshi0417.lunexsu.ui.screen.sui.SuiScreen() }
                             themeEntry<Route.Sulog>(swipeDismiss = swipeDismiss) { key ->
                                 GlassSearchRoute(active = navigator.current() == key) { SulogScreen() }
                             }
@@ -412,6 +413,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        com.shixiaoshi0417.lunexsu.data.sui.SuiManager.onForeground()
     }
 
     override fun onNewIntent(intent: Intent) {

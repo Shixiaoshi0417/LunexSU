@@ -108,7 +108,7 @@ fun RootProfileConfigMaterial(
             context = profile.context,
             rules = profile.rules,
             onSELinuxChange = { domain, rules ->
-                onProfileChange(profile.copy(context = domain, rules = rules, rootUseDefault = false))
+                onProfileChange(profile.withSELinux(domain, rules))
             }
         )
     }

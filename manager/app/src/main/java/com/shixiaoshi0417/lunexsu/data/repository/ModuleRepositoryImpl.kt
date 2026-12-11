@@ -1,6 +1,7 @@
 package com.shixiaoshi0417.lunexsu.data.repository
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import com.shixiaoshi0417.lunexsu.data.model.Module
 import com.shixiaoshi0417.lunexsu.data.model.ModuleUpdateInfo

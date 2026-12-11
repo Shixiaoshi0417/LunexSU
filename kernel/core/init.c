@@ -24,6 +24,7 @@
 #include "infra/file_wrapper.h"
 #include "selinux/selinux.h"
 #include "hook/syscall_hook.h"
+#include "hook/syscall_lifecycle.h"
 #include "feature/adb_root.h"
 #include "feature/selinux_hide.h"
 #include "feature/module_blacklist.h"
@@ -148,6 +149,13 @@ int __init kernelsu_init(void)
         return ret;
     }
 
+    ret = ksu_syscall_lifecycle_init();
+    if (ret) {
+        pr_err("syscall lifecycle unavailable: %d\n", ret);
+        put_cred(ksu_cred);
+        ksu_cred = NULL;
+        return ret;
+    }
     ksu_syscall_hook_init();
 
     // Block modules early, before vendor modules are loaded in second stage.
@@ -248,6 +256,7 @@ void __exit kernelsu_exit(void)
     ksu_module_blacklist_exit();
 
     put_cred(ksu_cred);
+    ksu_syscall_lifecycle_exit();
 }
 
 #if NEED_OWN_STACKPROTECTOR
