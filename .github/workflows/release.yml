@@ -4,18 +4,110 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create on the selected branch's head, e.g. v1.0.0-beta5"
+        required: true
+        type: string
+      draft:
+        description: "Keep the release as a draft instead of publishing it"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
+  prepare:
+    # A tag pushed with GITHUB_TOKEN does not start other workflows, so a manual
+    # run creates the tag here and builds/publishes within this same run.
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      notes: ${{ steps.notes.outputs.path }}
+      draft: ${{ steps.tag.outputs.draft }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Resolve and create the tag
+        id: tag
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_DRAFT: ${{ inputs.draft }}
+          REF_NAME: ${{ github.ref_name }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            tag="$INPUT_TAG"
+            draft="$INPUT_DRAFT"
+            if [ "$REF" != "refs/heads/main" ]; then
+              echo "::error::Releases are cut from main; run this workflow on main (got $REF)"
+              exit 1
+            fi
+          else
+            tag="$REF_NAME"
+            draft=true
+          fi
+          if ! printf '%s' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$'; then
+            echo "::error::Invalid release tag: $tag"
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            existing=$(git rev-parse "refs/tags/$tag^{commit}")
+            if [ "$existing" != "$SHA" ]; then
+              echo "::error::Tag $tag already points to $existing, not $SHA"
+              exit 1
+            fi
+          elif [ "$EVENT" = "workflow_dispatch" ]; then
+            git tag "$tag" "$SHA"
+            git push origin "refs/tags/$tag"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "draft=$draft" >> "$GITHUB_OUTPUT"
+
+      - name: Locate release notes
+        id: notes
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          path="docs/releases/$TAG.md"
+          if [ -f "$path" ]; then
+            echo "path=$path" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "::error::Missing release notes: $path"
+            exit 1
+          fi
+
   build-manager:
+    needs:
+      - prepare
     uses: ./.github/workflows/build-manager.yml
     secrets: inherit
   release:
     permissions:
       contents: write
     needs:
+      - prepare
       - build-manager
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout release notes
+        if: needs.prepare.outputs.notes != ''
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
+          path: source
+          sparse-checkout: docs/releases
+
       - name: Download artifacts
         uses: actions/download-artifact@v8
 
@@ -66,8 +158,11 @@ jobs:
       - name: release
         uses: softprops/action-gh-release@v3
         with:
-          draft: true
-          prerelease: ${{ contains(github.ref_name, 'beta') || contains(github.ref_name, 'Beta') }}
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: LunexSU ${{ needs.prepare.outputs.tag }}
+          body_path: ${{ needs.prepare.outputs.notes != '' && format('source/{0}', needs.prepare.outputs.notes) || '' }}
+          draft: ${{ needs.prepare.outputs.draft == 'true' }}
+          prerelease: ${{ contains(needs.prepare.outputs.tag, 'beta') || contains(needs.prepare.outputs.tag, 'Beta') }}
           fail_on_unmatched_files: true
           files: |
             manager/*.apk
