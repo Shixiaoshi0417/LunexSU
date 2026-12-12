@@ -43,6 +43,8 @@ static int ksu_wrapper_open(struct inode *ino, struct file *fp)
     fp->private_data = wrapper;
     const struct file_operations *new_fops = fops_get(&wrapper->ops);
     replace_fops(fp, new_fops);
+    /* ksu_create_file_wrapper() owns its own reference. */
+    fput(orig_file);
     return 0;
 }
 
@@ -419,6 +421,7 @@ static void ksu_wrapper_d_release(struct dentry *dentry)
     struct path *orig_path = dentry->d_fsdata;
     path_put(orig_path);
     kfree(orig_path);
+    module_put(THIS_MODULE);
 }
 
 static const struct dentry_operations ksu_file_wrapper_d_ops = { .d_dname = ksu_wrapper_d_dname,
@@ -536,18 +539,31 @@ int ksu_install_file_wrapper(int fd)
     struct inode *wrapper_inode = file_inode(wrapper_file);
     // libc's stdio relies on the fstat() result of the fd to determine its buffer type.
     wrapper_inode->i_mode = file_inode(orig_file)->i_mode;
-    struct inode_security_struct *wrapper_sec = selinux_inode(wrapper_inode);
-    // Use ksu_file_sid to bypass SELinux check.
-    // When we call `su` from terminal app, this is useful.
-    if (wrapper_sec) {
-        wrapper_sec->sid = ksu_file_sid;
+    // Use ksu_file_sid to bypass SELinux check
+
+    // We use ksu_selinux_inode and lookup btf to workaround 6.6's ABI changes
+    // See more: https://android.googlesource.com/kernel/common/+/41c5b269af8b1f0bffcab7766a793f294ae6764e
+    struct inode_security_struct *wrapper_sec = ksu_selinux_inode(wrapper_inode);
+    if (IS_ERR(wrapper_sec)) {
+        ret = PTR_ERR(wrapper_sec);
+        goto out_put_wrapper_file;
     }
+    if (wrapper_sec)
+        wrapper_sec->sid = ksu_file_sid;
     // Install open file operation for inode.
     wrapper_inode->i_fop = &ksu_file_wrapper_inode_fops;
 
     struct path *orig_path = kmalloc(sizeof(struct path), GFP_KERNEL);
     if (!orig_path) {
         ret = -ENOMEM;
+        goto out_put_wrapper_file;
+    }
+    /* O_PATH uses empty_fops, so an inode fops owner cannot protect d_op.
+     * Pin the module for the dentry itself, until its last path is dropped.
+     */
+    if (!try_module_get(THIS_MODULE)) {
+        kfree(orig_path);
+        ret = -ENODEV;
         goto out_put_wrapper_file;
     }
     *orig_path = orig_file->f_path;

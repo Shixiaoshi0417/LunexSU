@@ -1,5 +1,4 @@
 package com.shixiaoshi0417.lunexsu.ui.screen.appprofile
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -30,9 +29,6 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccountCircle
-import androidx.compose.material.icons.rounded.Security
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,7 +37,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -53,42 +48,44 @@ import androidx.compose.ui.unit.sp
 import com.shixiaoshi0417.lunexsu.Natives
 import com.shixiaoshi0417.lunexsu.R
 import com.shixiaoshi0417.lunexsu.ui.component.AppIconImage
-import com.shixiaoshi0417.lunexsu.ui.component.ListPopupDefaults
-import com.shixiaoshi0417.lunexsu.ui.component.miuix.DropdownItem
+import com.shixiaoshi0417.lunexsu.ui.component.miuix.GlassMenuButton
 import com.shixiaoshi0417.lunexsu.ui.component.profile.AppProfileConfig
 import com.shixiaoshi0417.lunexsu.ui.component.profile.AuthorizationConfig
 import com.shixiaoshi0417.lunexsu.ui.component.profile.RootProfileConfig
 import com.shixiaoshi0417.lunexsu.ui.component.profile.TemplateConfig
+import com.shixiaoshi0417.lunexsu.ui.component.profile.withRootTemplate
 import com.shixiaoshi0417.lunexsu.ui.component.statustag.StatusTag
 import com.shixiaoshi0417.lunexsu.ui.theme.LocalEnableBlur
-import com.shixiaoshi0417.lunexsu.ui.util.BlurredBar
+import com.shixiaoshi0417.lunexsu.ui.util.LocalPageBackdrop
 import com.shixiaoshi0417.lunexsu.ui.util.listAppProfileTemplates
+import com.shixiaoshi0417.lunexsu.ui.util.overScrollTopAppBar
 import com.shixiaoshi0417.lunexsu.ui.util.ownerNameForUid
 import com.shixiaoshi0417.lunexsu.ui.util.rememberBlurBackdrop
 import com.shixiaoshi0417.lunexsu.ui.util.setSepolicy
+import com.shixiaoshi0417.lunexsu.ui.util.shouldShowSplitPane
 import com.shixiaoshi0417.lunexsu.ui.viewmodel.SuperUserViewModel
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.MoreCircle
-import top.yukonga.miuix.kmp.overlay.OverlayListPopup
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.icon.symbol.ContactsCircle
+import top.yukonga.miuix.kmp.icon.symbol.MoreCircle
+import top.yukonga.miuix.kmp.icon.symbol.PrivacySecurity
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
@@ -103,8 +100,6 @@ fun AppProfileScreenMiuix(
     val enableBlur = LocalEnableBlur.current
     val scrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberBlurBackdrop(enableBlur)
-    val blurActive = backdrop != null
-    val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
     Scaffold(
         topBar = {
             TopBar(
@@ -117,7 +112,6 @@ fun AppProfileScreenMiuix(
                 onRestartApp = actions.onRestartApp,
                 scrollBehavior = scrollBehavior,
                 backdrop = backdrop,
-                barColor = barColor,
             )
         },
         popupHost = { },
@@ -130,7 +124,7 @@ fun AppProfileScreenMiuix(
                     .imePadding()
                     .padding(top = 16.dp)
                     .scrollEndHaptic()
-                    .overScrollVertical()
+                    .overScrollTopAppBar(scrollBehavior)
                     .nestedScroll(scrollBehavior.nestedScrollConnection),
                 contentPadding = innerPadding,
                 overscrollEffect = null
@@ -314,30 +308,25 @@ private fun AppProfileInner(
                     .padding(horizontal = 12.dp)
                     .padding(bottom = 12.dp),
             ) {
-                SwitchPreference(
-                    startAction = {
-                        Icon(
-                            imageVector = Icons.Rounded.Security,
-                            contentDescription = null,
-                            modifier = Modifier.padding(end = 6.dp),
-                            tint = colorScheme.onBackground
-                        )
-                    },
-                    title = stringResource(id = R.string.superuser),
-                    checked = isRootGranted && (profile.authorizationMode == 0 || profile.authorizationState == 1),
-                    enabled = !saving && profile.authorizationReadError == 0,
-                    onCheckedChange = {
-                        onProfileChange(profile.copy(allowSu = it, authorizationOperation = if (it) 1 else 0))
-                    },
-                )
+                AuthorizationConfig(profile, onProfileChange, saving) { enabled, onCheckedChange ->
+                    SwitchPreference(
+                        startAction = {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.PrivacySecurity.toImageVector(),
+                                contentDescription = null,
+                                modifier = Modifier.padding(end = 4.dp),
+                                tint = colorScheme.onBackground
+                            )
+                        },
+                        title = stringResource(id = R.string.superuser),
+                        checked = isRootGranted && (profile.authorizationMode == 0 || profile.authorizationState == 1),
+                        enabled = enabled,
+                        onCheckedChange = onCheckedChange,
+                    )
+                }
             }
         }
 
-        if (!isSpecialApp) {
-            Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                AuthorizationConfig(profile, onProfileChange, saving)
-            }
-        }
         val initialRootMode = if (profile.rootUseDefault) {
             Mode.Default
         } else if (profile.rootTemplate != null) {
@@ -369,26 +358,10 @@ private fun AppProfileInner(
                             val info = com.shixiaoshi0417.lunexsu.ui.viewmodel.getTemplateInfoById(selected)
                             if (info != null && setSepolicy(selected, info.rules.joinToString("\n"))) {
                                 onProfileChange(
-                                    profile.copy(
-                                        rootUseDefault = false,
-                                        rootTemplate = selected,
-                                        uid = info.uid,
-                                        gid = info.gid,
-                                        groups = info.groups,
-                                        capabilities = info.capabilities,
-                                        context = info.context,
-                                        namespace = info.namespace,
-                                    )
+                                    profile.withRootTemplate(selected, info)
                                 )
-                            } else if (profile.rootTemplate != selected || profile.rootUseDefault) {
-                                onProfileChange(
-                                    profile.copy(
-                                        rootUseDefault = false,
-                                        rootTemplate = selected
-                                    )
-                                )
+                                rootMode = Mode.Template
                             }
-                            rootMode = Mode.Template
                         }
                     }
                 }
@@ -427,7 +400,6 @@ private fun AppProfileInner(
                     exit = fadeOut() + shrinkVertically()
                 ) {
                     RootProfileConfig(
-                        fixedName = true,
                         enabled = rootMode == Mode.Custom,
                         profile = profile,
                         onProfileChange = onProfileChange
@@ -506,76 +478,50 @@ private fun TopBar(
     onRestartApp: (String, Int) -> Unit = { _, _ -> },
     scrollBehavior: ScrollBehavior,
     backdrop: LayerBackdrop?,
-    barColor: Color,
 ) {
-    BlurredBar(backdrop) {
-        TopAppBar(
-            color = barColor,
-            title = stringResource(R.string.profile),
-            navigationIcon = {
-                IconButton(
-                    onClick = onBack
-                ) {
-                    val layoutDirection = LocalLayoutDirection.current
-                    Icon(
-                        modifier = Modifier.graphicsLayer {
-                            if (layoutDirection == LayoutDirection.Rtl) scaleX = -1f
-                        },
-                        imageVector = MiuixIcons.Back,
-                        contentDescription = null,
-                        tint = colorScheme.onBackground
-                    )
+    GlassTopAppBar(
+        expandable = !shouldShowSplitPane(),
+        backdrop = backdrop,
+        progressiveBlur = true,
+        title = stringResource(R.string.profile),
+        navigationIcon = {
+            GlassIconButton(
+                onClick = onBack
+            ) {
+                val layoutDirection = LocalLayoutDirection.current
+                Icon(
+                    modifier = Modifier.size(28.dp).graphicsLayer {
+                        if (layoutDirection == LayoutDirection.Rtl) scaleX = -1f
+                    },
+                    imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
+                    contentDescription = null,
+                    tint = colorScheme.onBackground
+                )
+            }
+        },
+        actions = {
+            if (showActions) {
+                GlassMenuButton(
+                    icon = MiuixIcons.Symbol.MoreCircle.toImageVector(),
+                    contentDescription = stringResource(R.string.settings),
+                ) { dismiss ->
+                    GlassPopupItem(stringResource(R.string.launch_app), onClick = {
+                        dismiss()
+                        onLaunchApp(packageName, userId)
+                    })
+                    GlassPopupItem(stringResource(R.string.force_stop_app), onClick = {
+                        dismiss()
+                        onForceStopApp(packageName, userId)
+                    })
+                    GlassPopupItem(stringResource(R.string.restart_app), onClick = {
+                        dismiss()
+                        onRestartApp(packageName, userId)
+                    })
                 }
-            },
-            actions = {
-                if (showActions) {
-                    val showTopPopup = remember { mutableStateOf(false) }
-                    IconButton(
-                        onClick = { showTopPopup.value = true },
-                        holdDownState = showTopPopup.value
-                    ) {
-                        Icon(
-                            imageVector = MiuixIcons.MoreCircle,
-                            tint = colorScheme.onSurface,
-                            contentDescription = stringResource(id = R.string.settings)
-                        )
-                    }
-                    OverlayListPopup(
-                        show = showTopPopup.value,
-                        popupPositionProvider = ListPopupDefaults.MenuPositionProvider,
-                        alignment = PopupPositionProvider.Align.TopEnd,
-                        onDismissRequest = { showTopPopup.value = false },
-                        content = {
-                            ListPopupColumn {
-                                val items = listOf(
-                                    stringResource(id = R.string.launch_app),
-                                    stringResource(id = R.string.force_stop_app),
-                                    stringResource(id = R.string.restart_app)
-                                )
-
-                                items.forEachIndexed { index, text ->
-                                    DropdownItem(
-                                        text = text,
-                                        optionSize = items.size,
-                                        index = index,
-                                        onSelectedIndexChange = { selectedIndex ->
-                                            when (selectedIndex) {
-                                                0 -> onLaunchApp(packageName, userId)
-                                                1 -> onForceStopApp(packageName, userId)
-                                                2 -> onRestartApp(packageName, userId)
-                                            }
-                                            showTopPopup.value = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    )
-                }
-            },
-            scrollBehavior = scrollBehavior
-        )
-    }
+            }
+        },
+        scrollBehavior = scrollBehavior
+    )
 }
 
 @Composable
@@ -613,20 +559,20 @@ private fun ProfileBox(
             .fillMaxWidth()
             .padding(horizontal = 12.dp),
     ) {
-        OverlayDropdownPreference(
+        GlassDropdownPreference(
+            backdrop = LocalPageBackdrop.current,
             title = stringResource(R.string.profile),
             items = list,
             startAction = {
                 Icon(
-                    Icons.Rounded.AccountCircle,
-                    modifier = Modifier.padding(end = 6.dp),
+                    imageVector = MiuixIcons.Symbol.ContactsCircle.toImageVector(),
+                    modifier = Modifier.padding(end = 4.dp),
                     contentDescription = null,
                     tint = colorScheme.onBackground
                 )
             },
             selectedIndex = if (selectedIndex == -1) 0 else selectedIndex,
-        ) {
-            onModeChange(modesAndTitles[it].first)
-        }
+            onSelectedIndexChange = { onModeChange(modesAndTitles[it].first) },
+        )
     }
 }

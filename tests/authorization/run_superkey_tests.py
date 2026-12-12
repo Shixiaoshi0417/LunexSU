@@ -69,6 +69,11 @@ void ksu_superkey_revoke(void);
 
 test = r'''
 uid_t ksu_manager_appid = KSU_INVALID_APPID;
+/* Mirrors throne_tracker.c without the UID policy mutex and notifications. */
+void ksu_set_manager_appid(uid_t appid) {
+    if (ksu_manager_appid != appid)
+        ksu_store_manager_appid(appid);
+}
 static unsigned char correct_proof[32];
 static int crypto_shash_digest(struct shash_desc *desc, const unsigned char *src,
                                size_t n, unsigned char *digest) {

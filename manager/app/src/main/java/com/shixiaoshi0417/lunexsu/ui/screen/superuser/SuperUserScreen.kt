@@ -14,13 +14,13 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.delay
-import com.shixiaoshi0417.lunexsu.ui.component.SearchStatus
 import com.shixiaoshi0417.lunexsu.ui.LocalUiMode
 import com.shixiaoshi0417.lunexsu.ui.UiMode
+import com.shixiaoshi0417.lunexsu.ui.component.SearchStatus
 import com.shixiaoshi0417.lunexsu.ui.navigation3.Navigator
 import com.shixiaoshi0417.lunexsu.ui.navigation3.Route
 import com.shixiaoshi0417.lunexsu.ui.viewmodel.SuperUserViewModel
+import kotlinx.coroutines.delay
 
 @Composable
 fun SuperUserPager(

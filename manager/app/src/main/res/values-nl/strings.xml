@@ -301,4 +301,8 @@
     <string name="my_themes_delete_title">Thema verwijderen</string>
     <string name="my_themes_delete_message">“%1$s” verwijderen?</string>
     <string name="my_themes_delete">Verwijderen</string>
+    <string name="settings_theme_pure_black">Pikzwarte achtergrond</string>
+    <string name="settings_theme_pure_black_summary">Gebruik een pikzwarte achtergrond in de donkere modus</string>
+    <string name="settings_theme_group_interface">Interface</string>
+    <string name="settings_theme_group_navigation">Navigatie</string>
 </resources>

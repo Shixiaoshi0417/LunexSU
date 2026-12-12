@@ -1,7 +1,6 @@
 package com.shixiaoshi0417.lunexsu.ui.screen.settings
 
 import androidx.compose.runtime.Immutable
-import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.shixiaoshi0417.lunexsu.data.model.HomeLayoutStyle
 import com.shixiaoshi0417.lunexsu.data.zygisk.ZygiskBackend
@@ -9,6 +8,7 @@ import com.shixiaoshi0417.lunexsu.data.zygisk.ZygiskStatus
 import com.shixiaoshi0417.lunexsu.ui.UiMode
 import com.shixiaoshi0417.lunexsu.ui.theme.ColorContrast
 import com.shixiaoshi0417.lunexsu.ui.theme.ColorGenerationMode
+import com.shixiaoshi0417.lunexsu.ui.theme.PaletteStyle
 
 @Immutable
 data class SettingsUiState(
@@ -32,7 +32,6 @@ data class SettingsUiState(
     val pagerInterceptionMode: Int = 1,
     val enableBlur: Boolean = true,
     val enableFloatingBottomBar: Boolean = false,
-    val enableFloatingBottomBarBlur: Boolean = false,
     val enableNavigationBadge: Boolean = true,
     val pageScale: Float = 1.0f,
     val moduleDescriptionMaxLines: Int = 4,
@@ -80,6 +79,7 @@ data class SettingsUiState(
     val zygiskBackends: List<ZygiskBackend> = emptyList(),
     val zygiskBusy: Boolean = false,
     val showZygiskRebootDialog: Boolean = false,
+    val showZygiskEnableDialog: Boolean = false,
     val showZnnRiskDialog: Boolean = false,
     val znnRiskSecondsRemaining: Int = 10,
     val znnRecoveryConfirmed: Boolean = false,
@@ -95,11 +95,16 @@ data class SettingsUiState(
 
     val zygiskSwitchEnabled: Boolean
         get() = zygiskStatus != null && !zygiskBusy && !isLateLoadMode &&
-            (zygiskEnabled || (zygiskStatus.conflictId == null && zygiskBackends.isNotEmpty()))
+            (zygiskEnabled || zygiskBackends.isNotEmpty())
+
+    val canConfirmZygiskEnable: Boolean
+        get() = showZygiskEnableDialog && zygiskSwitchEnabled && !zygiskEnabled &&
+            zygiskStatus?.conflictFor(zygiskSelected) == null &&
+            !(zygiskSelected == ZygiskBackend.Re && zygiskStatus?.legacyVex == true)
 
     val zygiskBackendEnabled: Boolean
         get() = zygiskEnabled && !zygiskBusy && !isLateLoadMode &&
-            zygiskStatus?.conflictId == null && zygiskBackends.size > 1
+            zygiskBackends.size > 1
 
     val zygiskNextNext: Boolean get() = zygiskStatus?.nextNextConfigured == true
 
@@ -109,7 +114,7 @@ data class SettingsUiState(
 
     val zygiskNextNextEnabled: Boolean
         get() = zygiskEnabled && !zygiskBusy && !isLateLoadMode &&
-            zygiskStatus?.conflictId == null && zygiskStatus?.legacyVex != true
+            zygiskStatus?.conflictFor(zygiskStatus.configured, nextNext = true) == null && zygiskStatus?.legacyVex != true
 }
 
 @Immutable
@@ -136,7 +141,10 @@ data class SettingsScreenActions(
     val onZygiskRebootNow: () -> Unit,
     val onOpenAbout: () -> Unit,
     val onOpenSusfs: () -> Unit = {},
+    val onOpenSui: () -> Unit = {},
     val onSetZnnRecoveryConfirmed: (Boolean) -> Unit = {},
     val onDismissZnnRisk: () -> Unit = {},
     val onConfirmZnnRisk: () -> Unit = {},
+    val onDismissZygiskEnable: () -> Unit = {},
+    val onConfirmZygiskEnable: () -> Unit = {},
 )

@@ -27,8 +27,11 @@
 #include "selinux/selinux.h"
 #include "policy/allowlist.h"
 #include "policy/app_session.h"
+#include "policy/uid_policy.h"
+#include "uapi/supercall.h"
 #include "manager/manager_identity.h"
 #include "infra/su_mount_ns.h"
+#include "infra/task_work.h"
 #include "policy/authorization_state.h"
 #include "policy/authorization_persistence.h"
 #include "policy/authorization_path.h"
@@ -41,11 +44,10 @@
 #define KSU_APP_PROFILE_PRESERVE_UID 9999 // NOBODY_UID
 #define KSU_DEFAULT_SELINUX_DOMAIN "u:r:" KERNEL_SU_DOMAIN ":s0"
 
-static DEFINE_MUTEX(allowlist_mutex);
-
 // default profiles, these may be used frequently, so we cache it
 static struct root_profile default_root_profile;
-static struct non_root_profile default_non_root_profile;
+// This means that we will umount modules by default!
+static struct non_root_profile default_non_root_profile = { .umount_modules = true };
 
 static void __init init_default_profiles()
 {
@@ -59,9 +61,6 @@ static void __init init_default_profiles()
            sizeof(default_root_profile.capabilities.effective));
     default_root_profile.namespaces = KSU_NS_INHERITED;
     strcpy(default_root_profile.selinux_domain, KSU_DEFAULT_SELINUX_DOMAIN);
-
-    // This means that we will umount modules by default!
-    default_non_root_profile.umount_modules = true;
 
     default_root_profile.flags = 0;
 }
@@ -161,18 +160,6 @@ static bool auth_available_rcu(struct perm_data *p)
            (state.mode != KSU_AUTH_ONCE || ksu_app_session_available(p->profile.curr_uid, p->once_epoch, false));
 }
 
-void ksu_show_allow_list(void)
-{
-    int i;
-    struct perm_data *p = NULL;
-    pr_info("ksu_show_allow_list\n");
-    rcu_read_lock();
-    hash_for_each_rcu (allow_list, i, p, list) {
-        pr_info("uid :%d, allow: %d\n", p->profile.curr_uid, p->profile.allow_su);
-    }
-    rcu_read_unlock();
-}
-
 struct app_profile *ksu_get_app_profile(uid_t uid)
 {
     struct perm_data *p = NULL;
@@ -203,6 +190,31 @@ static inline bool forbid_system_uid(uid_t uid)
 #define SHELL_UID 2000
 #define SYSTEM_UID 1000
     return uid < SHELL_UID && uid != SYSTEM_UID;
+}
+
+static bool uid_policy_allow_su(uid_t uid, const struct app_profile *profile)
+{
+    if (forbid_system_uid(uid))
+        return false;
+
+    if (unlikely(is_uid_manager(uid))) {
+        // manager is always allowed!
+        return true;
+    }
+
+    if (unlikely(allow_shell) && uid == SHELL_UID)
+        return true;
+
+    return profile && profile->allow_su;
+}
+
+static bool default_uid_policy_umount(void)
+{
+#ifdef CONFIG_KSU_DISABLE_POLICY
+    return true;
+#else
+    return READ_ONCE(default_non_root_profile.umount_modules);
+#endif
 }
 
 static bool profile_valid(struct app_profile *profile)
@@ -260,6 +272,7 @@ static int set_profile(struct app_profile *profile, struct ksu_auth_profile_cmd 
 {
     struct perm_data *p, *np;
     int result = 0;
+    bool changed = false;
 
     if (!profile_valid(profile)) {
         pr_err("Failed to set app profile: invalid profile!\n");
@@ -282,7 +295,7 @@ static int set_profile(struct app_profile *profile, struct ksu_auth_profile_cmd 
         return -EINVAL;
     }
 
-    mutex_lock(&allowlist_mutex);
+    mutex_lock(&ksu_uid_policy_mutex);
 
     hash_for_each_possible (allow_list, p, list, profile->curr_uid) {
         if (profile->curr_uid == p->profile.curr_uid) {
@@ -312,6 +325,7 @@ static int set_profile(struct app_profile *profile, struct ksu_auth_profile_cmd 
             np->once_epoch = p->once_epoch;
             if (p->data_identity)
                 np->data_identity = get_file(p->data_identity);
+            changed = profile->curr_uid != KSU_APP_PROFILE_PRESERVE_UID;
             goto publish;
         }
     }
@@ -419,17 +433,25 @@ publish:
 
     hash_add_rcu(allow_list, &np->list, np->profile.curr_uid);
     ++allow_list_count;
+    changed = profile->curr_uid != KSU_APP_PROFILE_PRESERVE_UID;
 
 out:
     result = 0;
 
     if (unlikely(profile->curr_uid == KSU_APP_PROFILE_PRESERVE_UID)) {
         // set default non root profile
-        default_non_root_profile.umount_modules = profile->nrp_config.profile.umount_modules;
+        bool old_umount = default_uid_policy_umount();
+
+        WRITE_ONCE(default_non_root_profile.umount_modules, profile->nrp_config.profile.umount_modules);
+        changed = old_umount != default_uid_policy_umount();
     }
 
 out_unlock:
-    mutex_unlock(&allowlist_mutex);
+    if (changed)
+        ksu_uid_policy_changed();
+    mutex_unlock(&ksu_uid_policy_mutex);
+    if (changed)
+        ksu_uid_policy_notify();
     return result;
 free_new:
     if (np->data_identity)
@@ -454,7 +476,7 @@ int ksu_get_auth_profile(struct ksu_auth_profile_cmd *cmd)
     u64 now;
     int ret = -ENOENT;
 
-    mutex_lock(&allowlist_mutex);
+    mutex_lock(&ksu_uid_policy_mutex);
     hash_for_each_possible (allow_list, p, list, cmd->profile.curr_uid) {
         if (p->profile.curr_uid != cmd->profile.curr_uid)
             continue;
@@ -481,7 +503,7 @@ int ksu_get_auth_profile(struct ksu_auth_profile_cmd *cmd)
         ret = 0;
         break;
     }
-    mutex_unlock(&allowlist_mutex);
+    mutex_unlock(&ksu_uid_policy_mutex);
     return ret;
 }
 
@@ -492,7 +514,7 @@ int ksu_authorization_begin(uid_t uid, bool su_exec, struct ksu_auth_lease *leas
     int ret = -EPERM;
 
     memset(lease, 0, sizeof(*lease));
-    mutex_lock(&allowlist_mutex);
+    mutex_lock(&ksu_uid_policy_mutex);
     if ((uid == 0 && is_ksu_domain()) || is_uid_manager(uid) || (allow_shell && uid == SHELL_UID))
         goto bypass;
     if (forbid_system_uid(uid))
@@ -528,7 +550,7 @@ bypass:
     ksu_put_root_profile(root);
     ret = 0;
 out:
-    mutex_unlock(&allowlist_mutex);
+    mutex_unlock(&ksu_uid_policy_mutex);
     return ret;
 }
 
@@ -541,12 +563,12 @@ void ksu_authorization_finish(struct ksu_auth_lease *lease, bool success)
      * admitted lease carries a tracked ordinary App task, so bypass paths skip this. */
     if (success)
         ksu_app_session_leave_current();
-    mutex_lock(&allowlist_mutex);
+    mutex_lock(&ksu_uid_policy_mutex);
     if (!p->revoked) {
         ksu_auth_finish(&p->auth, success);
     }
     --p->in_flight;
-    mutex_unlock(&allowlist_mutex);
+    mutex_unlock(&ksu_uid_policy_mutex);
     put_perm_data(p);
     lease->entry = NULL;
 }
@@ -560,12 +582,7 @@ static bool has_allow_uid(uid_t uid, bool configured)
         return false;
     }
 
-    if (unlikely(is_uid_manager(uid))) {
-        // manager is always allowed!
-        return true;
-    }
-
-    if (unlikely(allow_shell) && uid == SHELL_UID) {
+    if (uid_policy_allow_su(uid, NULL)) {
         return true;
     }
 
@@ -612,8 +629,6 @@ bool __ksu_is_allow_uid_for_current(uid_t uid)
 
 bool ksu_uid_should_umount(uid_t uid)
 {
-    struct app_profile *profile;
-    bool res;
     if (is_uid_manager(uid)) {
         // we should not umount on manager!
         return false;
@@ -621,6 +636,9 @@ bool ksu_uid_should_umount(uid_t uid)
 #ifdef CONFIG_KSU_DISABLE_POLICY
     return !has_allow_uid(uid, false);
 #else
+    struct app_profile *profile;
+    bool res;
+
     rcu_read_lock();
     profile = ksu_get_app_profile(uid);
     if (!profile) {
@@ -639,6 +657,69 @@ bool ksu_uid_should_umount(uid_t uid)
         ksu_put_app_profile(profile);
     return res;
 #endif
+}
+
+/*
+ * Snapshot consumers cache the result until the next change notification.
+ * Once and Timed grants can end without a profile write (process exit, deadline,
+ * reinstall), so only a permanent grant is reported as su-allowed here. A
+ * temporary grant still works through the live checks above; the snapshot
+ * merely stays on the conservative side for it. Manager identity is reported
+ * separately through manager_appid because superkey sessions are not snapshotted.
+ */
+static bool uid_policy_snapshot_allow_su(struct perm_data *p)
+{
+    uid_t uid = p->profile.curr_uid;
+
+    if (forbid_system_uid(uid))
+        return false;
+    if (unlikely(allow_shell) && uid == SHELL_UID)
+        return true;
+    return READ_ONCE(p->auth.mode) == KSU_AUTH_PERMANENT && auth_available_rcu(p);
+}
+
+static bool uid_policy_snapshot_should_umount(struct perm_data *p)
+{
+    const struct app_profile *profile = &p->profile;
+
+    if (is_uid_manager_candidate(profile->curr_uid))
+        return false;
+#ifdef CONFIG_KSU_DISABLE_POLICY
+    return !uid_policy_snapshot_allow_su(p);
+#else
+    return ksu_auth_should_umount(profile->allow_su, uid_policy_snapshot_allow_su(p), profile->nrp_config.use_default,
+                                  profile->nrp_config.profile.umount_modules, default_uid_policy_umount());
+#endif
+}
+
+int ksu_get_uid_policy_snapshot(struct ksu_get_uid_policy_snapshot_cmd *cmd, struct ksu_uid_policy *entries)
+{
+    struct perm_data *p;
+    u32 count = 0;
+    int bucket;
+
+    mutex_lock(&ksu_uid_policy_mutex);
+    hash_for_each (allow_list, bucket, p, list) {
+        uid_t uid = p->profile.curr_uid;
+
+        if (uid == KSU_APP_PROFILE_PRESERVE_UID)
+            continue;
+        if (count < cmd->capacity) {
+            entries[count] = (struct ksu_uid_policy){
+                .uid = uid,
+                .allow_su = uid_policy_snapshot_allow_su(p),
+                .umount_modules = uid_policy_snapshot_should_umount(p),
+            };
+        }
+        count++;
+    }
+    cmd->generation = ksu_uid_policy_generation();
+    cmd->count = count;
+    cmd->manager_appid = ksu_get_manager_appid();
+    cmd->default_umount_modules = default_uid_policy_umount();
+    mutex_unlock(&ksu_uid_policy_mutex);
+
+    return count > cmd->capacity ? -ENOSPC : 0;
 }
 
 void ksu_put_app_profile(struct app_profile *profile)
@@ -704,7 +785,6 @@ bool ksu_get_allow_list(int *array, u16 length, u16 *out_length, u16 *out_total,
     int iter;
     rcu_read_lock();
     hash_for_each_rcu (allow_list, iter, p, list) {
-        // pr_info("get_allow_list uid: %d allow: %d\n", p->uid, p->allow);
         if (auth_available_rcu(p) == allow && !is_uid_manager(p->profile.curr_uid)) {
             if (j < length) {
                 array[j++] = p->profile.curr_uid;
@@ -944,7 +1024,7 @@ static void cleanup_allowlist_store(void *ctx)
         pr_err("allowlist committed; guard cleanup failed (%d), reboot revokes the guarded uids\n", ret);
 }
 
-/* Caller holds allowlist_mutex for the entire transaction. A durable guard
+/* Caller holds ksu_uid_policy_mutex for the entire transaction. A durable guard
  * prevents both an uncommitted candidate and an old permanent snapshot from
  * being restored after an interrupted replacement. No staging file is loaded.
  */
@@ -983,11 +1063,12 @@ static int write_allowlist_locked(struct perm_data *replacement)
 
 static void do_persistent_allow_list(struct callback_head *_cb)
 {
-    mutex_lock(&allowlist_mutex);
+    mutex_lock(&ksu_uid_policy_mutex);
     if (write_allowlist_locked(NULL))
         pr_err("failed to persist allowlist\n");
-    mutex_unlock(&allowlist_mutex);
+    mutex_unlock(&ksu_uid_policy_mutex);
     kfree(_cb);
+    module_put(THIS_MODULE);
 }
 
 void ksu_persistent_allow_list()
@@ -1009,7 +1090,7 @@ void ksu_persistent_allow_list()
         goto put_task;
     }
     cb->func = do_persistent_allow_list;
-    if (task_work_add(tsk, cb, TWA_RESUME)) {
+    if (ksu_task_work_add(tsk, cb)) {
         kfree(cb);
         pr_warn("save_allow_list add task_work failed\n");
     }
@@ -1156,7 +1237,6 @@ void ksu_load_allow_list()
         pr_info("load_allow_uid, name: %s, uid: %d, allow: %d\n", profile->key, profile->curr_uid, profile->allow_su);
         set_profile(&cmd.profile, &cmd, true);
     }
-    ksu_show_allow_list();
     filp_close(fp, 0);
     // A guarded load persists its revocations, which also removes the marker.
     if (version != FILE_FORMAT_VERSION || guarded)
@@ -1164,7 +1244,6 @@ void ksu_load_allow_list()
     return;
 
 exit:
-    ksu_show_allow_list();
     filp_close(fp, 0);
 }
 
@@ -1180,7 +1259,7 @@ void ksu_prune_allowlist(bool (*is_uid_valid)(uid_t, char *, void *), void *data
     }
 
     bool modified = false;
-    mutex_lock(&allowlist_mutex);
+    mutex_lock(&ksu_uid_policy_mutex);
     hash_for_each_safe (allow_list, i, tmp, np, list) {
         uid_t uid = np->profile.curr_uid;
         char *package = np->profile.key;
@@ -1188,16 +1267,18 @@ void ksu_prune_allowlist(bool (*is_uid_valid)(uid_t, char *, void *), void *data
         bool is_preserved_uid = uid == KSU_APP_PROFILE_PRESERVE_UID || uid == WEBVIEW_ZYGOTE_UID;
         if (!is_preserved_uid && !is_uid_valid(uid, package, data)) {
             modified = true;
-            pr_info("prune uid: %d, package: %s\n", uid, package);
             hlist_del_rcu(&np->list);
             WRITE_ONCE(np->revoked, true);
             put_perm_data(np);
             --allow_list_count;
         }
     }
-    mutex_unlock(&allowlist_mutex);
+    if (modified)
+        ksu_uid_policy_changed();
+    mutex_unlock(&ksu_uid_policy_mutex);
 
     if (modified) {
+        ksu_uid_policy_notify();
         smp_mb();
         ksu_persistent_allow_list();
     }
@@ -1218,10 +1299,10 @@ void __exit ksu_allowlist_exit(void)
     ksu_app_session_exit();
 
     // free allowlist
-    mutex_lock(&allowlist_mutex);
+    mutex_lock(&ksu_uid_policy_mutex);
     hash_for_each_safe (allow_list, i, tmp, np, list) {
         hlist_del(&np->list);
         put_perm_data(np);
     }
-    mutex_unlock(&allowlist_mutex);
+    mutex_unlock(&ksu_uid_policy_mutex);
 }

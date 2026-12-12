@@ -240,4 +240,8 @@
     <string name="my_themes_delete_title">Mövzunu sil</string>
     <string name="my_themes_delete_message">«%1$s» silinsin?</string>
     <string name="my_themes_delete">Sil</string>
+    <string name="settings_theme_pure_black">Tam qara fon</string>
+    <string name="settings_theme_pure_black_summary">Qaranlıq rejimdə tam qara fondan istifadə edin</string>
+    <string name="settings_theme_group_interface">İnterfeys</string>
+    <string name="settings_theme_group_navigation">Naviqasiya</string>
 </resources>

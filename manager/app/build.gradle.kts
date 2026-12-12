@@ -85,10 +85,10 @@ val neoZygiskZip = PinnedAsset(
     "93a1425c67bb89f58a0dcb9fc823ec93f6472214f221e667a70b67c6a6e061a1",
 )
 val nextNextZip = PinnedAsset(
-    "https://github.com/VeryBaaad/ZygiskNextNext/releases/download/v1.12.0/Zygisk-Next-Next-v1.12.0-202-ca4d4b7-release.zip",
-    "d7bf2cc7eda22fa2e918029eddf71f2b368c3613f6cbf671acb21e38af498d74",
+    "https://github.com/Rouyashiki/ZNNext/releases/download/v2.23.0/ZNNext-v2.23.0-519-aee2166-release.zip",
+    "3fbabe764591d9a91822c2bef2dd9c7a913f476e51697d35388c386d288f409b",
 )
-val nextNextStoredSha256 = "e818e03c522a6c1e5e513c76aa8e365589b2f17d87c0085dc5b348dee1f7330e"
+val nextNextStoredSha256 = "16f282f3706dce0da0b77bb6ddb99e7ce038aefaa69dddb0a8d7538fea25b3e1"
 val zygiskAssets = mapOf(
     "zygisk/re.zip" to reZygiskZip,
     "zygisk/re-LICENSE" to PinnedAsset(
@@ -102,8 +102,12 @@ val zygiskAssets = mapOf(
     ),
     "zygisk/nextnext.zip" to nextNextZip,
     "zygisk/nextnext-LICENSE" to PinnedAsset(
-        "https://raw.githubusercontent.com/VeryBaaad/ZygiskNextNext/ca4d4b7a5dd06f83c228ec23cb25ea49dfe5c8f2/LICENSE",
+        "https://raw.githubusercontent.com/Rouyashiki/ZNNext/aee2166ea165f8243ddf54048028baee688f9f1c/LICENSE",
         "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+    ),
+    "zygisk/nextnext-LICENSE-DCLPL" to PinnedAsset(
+        "https://raw.githubusercontent.com/Rouyashiki/ZNNext/aee2166ea165f8243ddf54048028baee688f9f1c/LICENSE-DCLPL",
+        "639755821c2a4d1c96a9c403784ddb84bc82b465a8223b6d17e71137fc542d81",
     ),
 )
 
@@ -182,6 +186,7 @@ val fetchZygiskAssets = tasks.register<FetchPinnedAssets>("fetchZygiskAssets") {
 val noRootDemoSources = if (noRootDemo) tasks.register<Sync>("stageNoRootDemoSources") {
     from("src/main/java") {
         exclude("**/Natives.kt", "**/ui/util/KsuCli.kt", "**/data/zygisk/BuiltinZygisk.kt",
+            "**/data/sui/SuiManager.kt",
             "**/data/repository/SuperUserRepositoryImpl.kt", "**/data/susfs/SusfsRepository.kt",
             "**/ui/KsuService.kt", "**/magica/AppZygotePreload.java", "**/magica/BootCompletedReceiver.java")
     }
@@ -189,11 +194,18 @@ val noRootDemoSources = if (noRootDemo) tasks.register<Sync>("stageNoRootDemoSou
     into(layout.buildDirectory.dir("generated/noRootDemo/sources"))
 } else null
 
+val noRootDemoAidl = if (noRootDemo) tasks.register<Sync>("stageNoRootDemoAidl") {
+    from("src/main/aidl") { exclude("moe/shizuku/**") }
+    into(layout.buildDirectory.dir("generated/noRootDemo/aidl"))
+} else null
+
 android {
     namespace = "com.shixiaoshi0417.lunexsu"
 
     if (noRootDemo) {
         sourceSets.named("main") {
+            aidl.directories.clear()
+            aidl.directories.add(layout.buildDirectory.dir("generated/noRootDemo/aidl").get().asFile.absolutePath)
             val staged = layout.buildDirectory.dir("generated/noRootDemo/sources").get().asFile.absolutePath
             java.directories.clear()
             java.directories.add(staged)
@@ -338,6 +350,7 @@ androidComponents {
 }
 
 noRootDemoSources?.let { sources -> tasks.named("preBuild") { dependsOn(sources) } }
+noRootDemoAidl?.let { sources -> tasks.named("preBuild") { dependsOn(sources) } }
 
 base {
     archivesName.set(
@@ -358,6 +371,7 @@ dependencies {
 
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.concurrent.futures)
 
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -378,6 +392,8 @@ dependencies {
     implementation(libs.commonmark.ext.gfm.strikethrough)
     implementation(libs.commonmark.ext.autolink)
     implementation(libs.commonmark.ext.task.list.items)
+    implementation(libs.syntaxmp.tokenizer)
+    implementation(libs.jsoup)
 
     implementation(libs.androidx.webkit)
 
@@ -386,17 +402,18 @@ dependencies {
     implementation(libs.hiddenapibypass)
 
     implementation(libs.miuix.ui)
-    implementation(libs.miuix.icons)
+    implementation(libs.miuix.icons.symbol)
     implementation(libs.miuix.nav)
     implementation(libs.miuix.preference)
     implementation(libs.miuix.blur)
+    implementation(libs.miuix.glass)
     implementation(libs.liquid.android)
 
     implementation(platform(libs.okhttp.bom))
     implementation(libs.okhttp)
     implementation(libs.coil.compose)
 
-    implementation(libs.material.kolor)
+    implementation(libs.material.color.utilities)
 
     implementation(libs.appiconloader)
 
@@ -406,6 +423,9 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.json)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.runner)
 }
 
 kotlin {

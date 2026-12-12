@@ -273,4 +273,8 @@
     <string name="my_themes_delete_title">Elimina tema</string>
     <string name="my_themes_delete_message">Eliminare «%1$s»?</string>
     <string name="my_themes_delete">Elimina</string>
+    <string name="settings_theme_pure_black">Sfondo nero puro</string>
+    <string name="settings_theme_pure_black_summary">Usa uno sfondo nero puro in modalità scura</string>
+    <string name="settings_theme_group_interface">Interfaccia</string>
+    <string name="settings_theme_group_navigation">Navigazione</string>
 </resources>

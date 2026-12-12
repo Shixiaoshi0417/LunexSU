@@ -181,4 +181,8 @@
     <string name="my_themes_delete_title">Padam tema</string>
     <string name="my_themes_delete_message">Padam “%1$s”?</string>
     <string name="my_themes_delete">Padam</string>
+    <string name="settings_theme_pure_black">Latar belakang hitam tulen</string>
+    <string name="settings_theme_pure_black_summary">Gunakan latar belakang hitam tulen dalam mod gelap</string>
+    <string name="settings_theme_group_interface">Antara muka</string>
+    <string name="settings_theme_group_navigation">Navigasi</string>
 </resources>

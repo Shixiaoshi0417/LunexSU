@@ -15,6 +15,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.shixiaoshi0417.lunexsu.ui.webui.MonetColorsProvider
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.TextStyles
@@ -50,44 +51,7 @@ fun MiuixLunexSUTheme(
     val systemDarkTheme = isSystemInDarkTheme()
     val darkTheme = appSettings.colorMode.isDark || (appSettings.colorMode.isSystem && systemDarkTheme)
     val amoledMode = appSettings.amoled && darkTheme
-    val colorStyle = appSettings.paletteStyle
-    val colorSpec = appSettings.colorSpec
-
-    val miuixPaletteStyle = try {
-        ThemePaletteStyle.valueOf(colorStyle.name)
-    } catch (_: Exception) {
-        ThemePaletteStyle.TonalSpot
-    }
-
-    val miuixColorSpec = if (colorSpec.effectiveFor(colorStyle) == ColorSpec.SpecVersion.SPEC_2025) {
-        ThemeColorSpec.Spec2025
-    } else {
-        ThemeColorSpec.Spec2021
-    }
-
-    val resolvedKeyColor: Color? = when {
-        appSettings.keyColor != 0 -> Color(appSettings.keyColor)
-        appSettings.colorMode.isMonet ->
-            if (darkTheme) dynamicDarkColorScheme(context).primary
-            else dynamicLightColorScheme(context).primary
-
-        else -> null
-    }
-
-    val controller = ThemeController(
-        when (appSettings.colorMode) {
-            ColorMode.SYSTEM -> ColorSchemeMode.System
-            ColorMode.LIGHT -> ColorSchemeMode.Light
-            ColorMode.DARK -> ColorSchemeMode.Dark
-            ColorMode.MONET_SYSTEM -> ColorSchemeMode.MonetSystem
-            ColorMode.MONET_LIGHT -> ColorSchemeMode.MonetLight
-            ColorMode.MONET_DARK, ColorMode.DARK_AMOLED -> ColorSchemeMode.MonetDark
-        },
-        keyColor = resolvedKeyColor,
-        isDark = darkTheme,
-        paletteStyle = miuixPaletteStyle,
-        colorSpec = miuixColorSpec,
-    )
+    val controller = rememberMiuixThemeController(appSettings, darkTheme)
 
     val fontFamily = rememberAppFontFamily()
     val textStyles = remember(fontFamily) {
@@ -133,3 +97,37 @@ private fun MiuixThemeContent(content: @Composable () -> Unit) {
         content()
     }
 }
+
+@Composable
+internal fun rememberMiuixThemeController(appSettings: AppSettings, darkTheme: Boolean): ThemeController {
+    val context = LocalContext.current
+    val seed = when {
+        appSettings.keyColor != 0 -> Color(appSettings.keyColor)
+        appSettings.colorMode.isMonet ->
+            (if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)).primary
+        else -> null
+    }
+    return remember(appSettings, darkTheme, seed) {
+        ThemeController(
+            colorSchemeMode = when (appSettings.colorMode) {
+                ColorMode.SYSTEM -> ColorSchemeMode.System
+                ColorMode.LIGHT -> ColorSchemeMode.Light
+                ColorMode.DARK -> ColorSchemeMode.Dark
+                ColorMode.MONET_SYSTEM -> ColorSchemeMode.MonetSystem
+                ColorMode.MONET_LIGHT -> ColorSchemeMode.MonetLight
+                ColorMode.MONET_DARK, ColorMode.DARK_AMOLED -> ColorSchemeMode.MonetDark
+            },
+            keyColor = seed,
+            isDark = darkTheme,
+            paletteStyle = runCatching { ThemePaletteStyle.valueOf(appSettings.paletteStyle.name) }
+                .getOrDefault(ThemePaletteStyle.TonalSpot),
+            colorSpec = if (appSettings.colorSpec.effectiveFor(appSettings.paletteStyle) == ColorSpec.SpecVersion.SPEC_2025) {
+                ThemeColorSpec.Spec2025
+            } else {
+                ThemeColorSpec.Spec2021
+            },
+        )
+    }
+}
+
+internal fun Colors.withPureBlackBackground(): Colors = copy(background = Color.Black, surface = Color.Black)

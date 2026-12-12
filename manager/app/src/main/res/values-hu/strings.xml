@@ -273,4 +273,8 @@
     <string name="my_themes_delete_title">Téma törlése</string>
     <string name="my_themes_delete_message">Törli ezt: „%1$s”?</string>
     <string name="my_themes_delete">Törlés</string>
+    <string name="settings_theme_pure_black">Tiszta fekete háttér</string>
+    <string name="settings_theme_pure_black_summary">Tiszta fekete háttér használata sötét módban</string>
+    <string name="settings_theme_group_interface">Felület</string>
+    <string name="settings_theme_group_navigation">Navigáció</string>
 </resources>

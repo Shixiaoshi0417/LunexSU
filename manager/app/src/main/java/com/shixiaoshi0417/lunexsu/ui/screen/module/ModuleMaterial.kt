@@ -126,6 +126,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
 import com.shixiaoshi0417.lunexsu.R
 import com.shixiaoshi0417.lunexsu.data.model.Module
 import com.shixiaoshi0417.lunexsu.data.model.ModuleUpdateInfo
@@ -347,6 +348,7 @@ fun ModulePagerMaterial(
                 },
                 scrollBehavior = scrollBehavior,
                 searchContent = { bottomPadding, closeSearch ->
+                    if (uiState.magiskInstalled) return@SearchAppBar
                     val latestSearchResults = rememberUpdatedState(uiState.searchResults)
                     ScrollToTopOnChange(
                         searchListState,
@@ -512,7 +514,7 @@ private fun ModuleList(
     updateInfoMap: Map<String, ModuleUpdateInfo>,
     actions: ModuleActions,
     onModuleAddShortcut: (Module, ShortcutType) -> Unit,
-    closeSearch: () -> Unit? = {},
+    closeSearch: () -> Unit = {},
 ) {
     val loadingDialog = rememberLoadingDialog()
     LazyColumn(
@@ -556,7 +558,7 @@ private fun ModuleList(
                     }
                 },
                 onExecuteAction = { actions.onExecuteModuleAction(module) },
-                closeSearch = { closeSearch() }
+                closeSearch = closeSearch
             )
         }
     }
@@ -589,6 +591,7 @@ private fun ModuleShortcutSheet(
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
         )
     ) {
+        WindowNavigationEventBridge()
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -663,8 +666,7 @@ private fun ModuleShortcutSheet(
                 }
             }
             OutlinedTextField(
-                value = shortcutState.name,
-                onValueChange = shortcutState::updateName,
+                state = shortcutState.nameField,
                 label = { Text(stringResource(id = R.string.module_shortcut_name_label)) },
                 modifier = Modifier
                     .fillMaxWidth()

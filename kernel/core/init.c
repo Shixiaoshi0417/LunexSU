@@ -13,6 +13,7 @@
 #include "klog.h" // IWYU pragma: keep
 #include "manager/manager_observer.h"
 #include "manager/throne_tracker.h"
+#include "hook/syscall_event_bridge.h"
 #include "hook/syscall_hook_manager.h"
 #include "hook/lsm_hook.h"
 #include "runtime/ksud.h"
@@ -23,6 +24,7 @@
 #include "infra/file_wrapper.h"
 #include "selinux/selinux.h"
 #include "hook/syscall_hook.h"
+#include "hook/syscall_lifecycle.h"
 #include "feature/adb_root.h"
 #include "feature/selinux_hide.h"
 #include "feature/module_blacklist.h"
@@ -93,6 +95,8 @@ module_param_named(bundled, ksu_bundled, bool, 0);
 
 int __init kernelsu_init(void)
 {
+    int ret;
+
     pr_info("welcome to LunexSU version " __stringify(KERNEL_SU_VERSION) ", package name " KSU_PACKAGE_NAME "\n");
 #if defined(__x86_64__) && !defined(CONFIG_KSU_X86_PATCH_SYSCALL_DISPATCHER)
     // If the kernel has the hardening patch, X86_FEATURE_INDIRECT_SAFE must be set
@@ -135,7 +139,23 @@ int __init kernelsu_init(void)
         return -ENOSYS;
     }
 
+    pr_info("initializing symbol resolver\n");
     ksu_init_symbol_resolver();
+
+    ret = ksu_selinux_inode_init();
+    if (ret) {
+        put_cred(ksu_cred);
+        ksu_cred = NULL;
+        return ret;
+    }
+
+    ret = ksu_syscall_lifecycle_init();
+    if (ret) {
+        pr_err("syscall lifecycle unavailable: %d\n", ret);
+        put_cred(ksu_cred);
+        ksu_cred = NULL;
+        return ret;
+    }
     ksu_syscall_hook_init();
 
     // Block modules early, before vendor modules are loaded in second stage.
@@ -166,6 +186,7 @@ int __init kernelsu_init(void)
         ksu_allowlist_init();
         ksu_load_allow_list();
 
+        ksu_stop_ksud_execve_hook();
         ksu_syscall_hook_manager_init();
 
         ksu_throne_tracker_init();
@@ -235,6 +256,7 @@ void __exit kernelsu_exit(void)
     ksu_module_blacklist_exit();
 
     put_cred(ksu_cred);
+    ksu_syscall_lifecycle_exit();
 }
 
 #if NEED_OWN_STACKPROTECTOR
@@ -249,6 +271,7 @@ MODULE_AUTHOR("weishu");
 MODULE_DESCRIPTION("Android LunexSU");
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 13, 0)
 MODULE_IMPORT_NS("VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");
+MODULE_IMPORT_NS("ANDROID_GKI_VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");
 #else
 MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
 #endif

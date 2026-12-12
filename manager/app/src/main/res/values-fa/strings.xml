@@ -206,4 +206,8 @@
     <string name="my_themes_delete_title">حذف پوسته</string>
     <string name="my_themes_delete_message">«%1$s» حذف شود؟</string>
     <string name="my_themes_delete">حذف</string>
+    <string name="settings_theme_pure_black">پس‌زمینهٔ کاملاً سیاه</string>
+    <string name="settings_theme_pure_black_summary">در حالت تیره از پس‌زمینهٔ کاملاً سیاه استفاده شود</string>
+    <string name="settings_theme_group_interface">رابط کاربری</string>
+    <string name="settings_theme_group_navigation">پیمایش</string>
 </resources>

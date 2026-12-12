@@ -144,4 +144,8 @@
     <string name="my_themes_delete_title">Burahin ang tema</string>
     <string name="my_themes_delete_message">Burahin ang “%1$s”?</string>
     <string name="my_themes_delete">Burahin</string>
+    <string name="settings_theme_pure_black">Purong itim na background</string>
+    <string name="settings_theme_pure_black_summary">Gumamit ng purong itim na background sa dark mode</string>
+    <string name="settings_theme_group_interface">Interface</string>
+    <string name="settings_theme_group_navigation">Nabigasyon</string>
 </resources>

@@ -41,6 +41,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.shixiaoshi0417.lunexsu.Natives
 import com.shixiaoshi0417.lunexsu.R
+import com.shixiaoshi0417.lunexsu.ui.LocalUiMode
+import com.shixiaoshi0417.lunexsu.ui.UiMode
 import com.shixiaoshi0417.lunexsu.data.susfs.SusfsInputs
 import com.shixiaoshi0417.lunexsu.data.susfs.SusfsStatus
 import com.shixiaoshi0417.lunexsu.ui.component.material.*
@@ -51,6 +53,7 @@ import com.shixiaoshi0417.lunexsu.ui.viewmodel.SusfsUiState
 import com.shixiaoshi0417.lunexsu.ui.viewmodel.SusfsViewModel
 import org.json.JSONArray
 import org.json.JSONObject
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun susfsManagementLabel(status: String): String = stringResource(when (status) {
@@ -143,7 +146,7 @@ fun SusfsScreen() {
     draft?.let { text ->
         val preview = remember(text) { SusfsInputs.preview(text) }
         AlertDialog(onDismissRequest = { draft = null }, title = { Text(stringResource(R.string.susfs_import_preview)) },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.susfs_import_counts, preview.getJSONArray("rules").length(),
                     preview.getJSONObject("lkm").getJSONArray("hidden_modules").length(),
                     preview.getJSONObject("lkm").getJSONArray("mount_prefixes").length()))
@@ -175,8 +178,9 @@ private fun SusfsNavigation(selected: Int, onSelect: (Int) -> Unit) {
                 .selectable(active, interactionSource = source, indication = null, role = Role.Tab) {
                     haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
                     onSelect(index)
-                }.heightIn(min = 48.dp).padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
-                Text(stringResource(title), style = MaterialTheme.typography.labelLarge,
+                }.heightIn(min = 48.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                Text(stringResource(title), style = if (LocalUiMode.current == UiMode.Miuix)
+                    MiuixTheme.textStyles.body2 else MaterialTheme.typography.labelLarge,
                     color = if (active) MaterialTheme.colorScheme.onSecondaryContainer
                         else MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -186,8 +190,10 @@ private fun SusfsNavigation(selected: Int, onSelect: (Int) -> Unit) {
 
 @Composable
 private fun SusfsPage(scroll: ScrollState, content: @Composable ColumnScope.() -> Unit) {
+    val native = LocalUiMode.current == UiMode.Miuix
     Column(Modifier.fillMaxSize().verticalScroll(scroll).wrapContentWidth(Alignment.CenterHorizontally)
-        .widthIn(max = 840.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp), content = content)
+        .widthIn(max = 840.dp).padding(horizontal = if (native) 12.dp else 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(if (native) 12.dp else 13.dp), content = content)
 }
 
 @Composable
@@ -210,9 +216,11 @@ private fun SusfsNotice(state: SusfsUiState) {
                 supportingContent = state.status.error?.let { detail -> ({ Text(detail) }) },
                 leadingContent = { Icon(Icons.Rounded.Info, null) }) } }
             state.message?.let { item { SegmentedListItem(headlineContent = { Text(it, color = MaterialTheme.colorScheme.error) },
-                supportingContent = { Text(stringResource(R.string.susfs_error_hint)) }) } }
+                supportingContent = { Text(stringResource(R.string.susfs_error_hint)) },
+                leadingContent = { Icon(Icons.Rounded.ErrorOutline, null, tint = MaterialTheme.colorScheme.error) }) } }
             if (state.savedNotice) item { SegmentedListItem(headlineContent = { Text(stringResource(R.string.susfs_save_success)) },
-                supportingContent = { Text(stringResource(R.string.susfs_save_success_hint)) }) }
+                supportingContent = { Text(stringResource(R.string.susfs_save_success_hint)) },
+                leadingContent = { Icon(Icons.Rounded.CheckCircle, null, tint = MaterialTheme.colorScheme.primary) }) }
         }
     }
 }
@@ -231,9 +239,11 @@ private fun SusfsOverview(state: SusfsUiState, config: JSONObject?, writable: Bo
         })) }, supportingContent = { Text(listOf(status.version, status.implementation, status.variant).filter(String::isNotEmpty).joinToString(" · ")) },
             leadingContent = { Icon(Icons.Rounded.VisibilityOff, null) }) }
         item { SegmentedListItem(headlineContent = { Text(susfsManagementLabel(status.management)) },
-            supportingContent = { Text(stringResource(R.string.susfs_ack_hint)) }) }
+            supportingContent = { Text(stringResource(R.string.susfs_ack_hint)) },
+            leadingContent = { SusfsStatusIcon(status.management) }) }
         item { SegmentedListItem(headlineContent = { Text(stringResource(R.string.susfs_saved_counts,
-            config?.optJSONArray("rules")?.length() ?: 0)) }, supportingContent = { Text(stringResource(R.string.susfs_ownership)) }) }
+            config?.optJSONArray("rules")?.length() ?: 0)) }, supportingContent = { Text(stringResource(R.string.susfs_ownership)) },
+            leadingContent = { Icon(Icons.Rounded.Checklist, null) }) }
         item { SegmentedSwitchItem(title = stringResource(R.string.susfs_automatic),
             summary = stringResource(R.string.susfs_automatic_hint), checked = status.automatic, enabled = writable,
             onCheckedChange = { value -> vm.change { it.put("automatic", value) } }) }
@@ -245,13 +255,14 @@ private fun SusfsOverview(state: SusfsUiState, config: JSONObject?, writable: Bo
     state.report?.let { report ->
         SegmentedColumn(title = stringResource(R.string.susfs_last_report)) {
             item { SegmentedListItem(headlineContent = { Text(susfsManagementLabel(report.status)) },
-                supportingContent = { Text(stringResource(R.string.susfs_report_hint)) }) }
+                supportingContent = { Text(stringResource(R.string.susfs_report_hint)) },
+                leadingContent = { SusfsStatusIcon(report.status) }) }
             report.applied.forEach { key -> item(key = "ok:$key") { SegmentedListItem(
                 headlineContent = { Text(susfsOperationName(key)) }, supportingContent = { Text(stringResource(R.string.susfs_acknowledged)) },
-                leadingContent = { Icon(Icons.Rounded.CheckCircle, null) }) } }
+                leadingContent = { Icon(Icons.Rounded.CheckCircle, null, tint = MaterialTheme.colorScheme.primary) }) } }
             report.failures.forEach { (key, error) -> item(key = "error:$key") { SegmentedListItem(
                 headlineContent = { Text(susfsOperationName(key)) }, supportingContent = { Text(error, color = MaterialTheme.colorScheme.error) },
-                leadingContent = { Icon(Icons.Rounded.ErrorOutline, null) }) } }
+                leadingContent = { Icon(Icons.Rounded.ErrorOutline, null, tint = MaterialTheme.colorScheme.error) }) } }
             report.pendingReboot.forEach { key -> item(key = "pending:$key") { SegmentedListItem(
                 headlineContent = { Text(susfsOperationName(key)) }, supportingContent = { Text(stringResource(R.string.susfs_pending)) },
                 leadingContent = { Icon(Icons.Rounded.Schedule, null) }) } }
@@ -264,9 +275,29 @@ private fun SusfsOverview(state: SusfsUiState, config: JSONObject?, writable: Bo
             headlineContent = { Text(stringResource(R.string.susfs_export)) }, leadingContent = { Icon(Icons.Rounded.SaveAlt, null) }) }
     }
     SegmentedColumn(title = stringResource(R.string.susfs_capabilities)) {
-        status.features.forEach { feature -> item(key = feature) { SegmentedListItem(headlineContent = { Text(feature.removePrefix("CONFIG_KSU_SUSFS_")) }) } }
-        if (status.features.isEmpty()) item { SegmentedListItem(headlineContent = { Text(stringResource(R.string.susfs_unsupported)) }) }
+        // One wrapped chip group instead of a full-height row per kernel option.
+        if (status.features.isNotEmpty()) item { SegmentedListItem(headlineContent = {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                status.features.forEach { feature -> SusfsFeatureChip(feature.removePrefix("CONFIG_KSU_SUSFS_")) }
+            }
+        }) }
+        else item { SegmentedListItem(headlineContent = { Text(stringResource(R.string.susfs_unsupported)) }) }
     }
+}
+
+@Composable
+private fun SusfsStatusIcon(status: String) = when (status) {
+    "applied" -> Icon(Icons.Rounded.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
+    "failed" -> Icon(Icons.Rounded.ErrorOutline, null, tint = MaterialTheme.colorScheme.error)
+    "pending_reboot" -> Icon(Icons.Rounded.Schedule, null)
+    else -> Icon(Icons.Rounded.Save, null)
+}
+
+@Composable
+private fun SusfsFeatureChip(name: String) {
+    Text(name, Modifier.background(MaterialTheme.colorScheme.secondaryContainer, FolkShape.CornerFull)
+        .padding(horizontal = 12.dp, vertical = 6.dp),
+        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
 }
 
 @Composable

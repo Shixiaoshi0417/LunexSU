@@ -16,12 +16,12 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
@@ -35,6 +35,7 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,9 +69,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import com.shixiaoshi0417.lunexsu.ui.theme.pack.currentFinaWallpaperTokens
 import com.shixiaoshi0417.lunexsu.ui.theme.pack.WallpaperSurfaceRole
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -80,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.launch
+import com.shixiaoshi0417.lunexsu.ui.component.rememberControlledTextFieldState
 import kotlin.math.roundToInt
 import androidx.compose.material3.Slider
 import androidx.compose.material3.rememberSliderState
@@ -597,6 +597,7 @@ fun SegmentedSliderItem(
                 summary?.let { Text(it) }
                 Slider(
                     state = sliderState,
+                    onValueChange = { sliderState.value = it },
                     onValueChangeFinished = { onValueChangeFinished(sliderState.value) },
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth(),
@@ -759,13 +760,9 @@ fun SegmentedTextField(
     colors: ListItemColors = defaultSegmentedColors(),
     textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
-    singleLine: Boolean = false,
-    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
-    minLines: Int = 1,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
-    onTextLayout: (TextLayoutResult) -> Unit = {},
-    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    lineLimits: TextFieldLineLimits = TextFieldLineLimits.Default,
+    inputTransformation: InputTransformation? = null,
+    interactionSource: MutableInteractionSource? = null,
     cursorBrush: Brush = SolidColor(colorScheme.primary),
     placeholder: @Composable (() -> Unit)? = { Text("-") },
     leadingContent: @Composable (() -> Unit)? = null,
@@ -773,6 +770,7 @@ fun SegmentedTextField(
     supportingContent: @Composable (() -> Unit)? = null,
     isError: Boolean = false
 ) {
+    val field = rememberControlledTextFieldState(value, onValueChange)
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val coroutineScope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
@@ -792,8 +790,7 @@ fun SegmentedTextField(
                     Text(text = label, color = if (isError) colorScheme.error else colors.contentColor)
                 }
                 BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
+                    state = field,
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRequester(focusRequester)
@@ -812,17 +809,13 @@ fun SegmentedTextField(
                         lineHeight = MaterialTheme.typography.bodyMedium.lineHeight
                     ),
                     keyboardOptions = keyboardOptions,
-                    keyboardActions = keyboardActions,
-                    singleLine = singleLine,
-                    maxLines = maxLines,
-                    minLines = minLines,
-                    visualTransformation = visualTransformation,
-                    onTextLayout = onTextLayout,
+                    lineLimits = lineLimits,
+                    inputTransformation = inputTransformation,
                     interactionSource = interactionSource,
                     cursorBrush = cursorBrush,
-                    decorationBox = { innerTextField ->
-                        if (value.isEmpty() && placeholder != null) {
-                            Box(contentAlignment = Alignment.CenterStart) {
+                    decorator = { innerTextField ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (field.text.isEmpty() && placeholder != null) {
                                 CompositionLocalProvider(
                                     LocalContentColor provides colors.supportingContentColor
                                 ) {
@@ -831,8 +824,8 @@ fun SegmentedTextField(
                                     }
                                 }
                             }
+                            innerTextField()
                         }
-                        innerTextField()
                     }
                 )
             }

@@ -2,7 +2,7 @@
 // https://github.com/LyraVoid/FinaSU/tree/fa57d340
 package com.shixiaoshi0417.lunexsu.ui.theme.pack
 
-import com.materialkolor.PaletteStyle
+import com.shixiaoshi0417.lunexsu.ui.theme.PaletteStyle
 import com.shixiaoshi0417.lunexsu.data.model.HomeLayoutStyle
 import org.json.JSONObject
 

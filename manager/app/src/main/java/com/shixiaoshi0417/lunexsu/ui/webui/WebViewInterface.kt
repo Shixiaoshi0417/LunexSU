@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo
 import android.os.Handler
 import android.os.Looper
 import android.text.TextUtils
+import android.util.Log
 import android.view.Window
 import android.webkit.JavascriptInterface
 import android.widget.Toast
@@ -17,10 +18,12 @@ import com.topjohnwu.superuser.internal.UiThreadHandler
 import com.shixiaoshi0417.lunexsu.ui.util.createRootShell
 import com.shixiaoshi0417.lunexsu.ui.util.listModules
 import com.shixiaoshi0417.lunexsu.ui.util.withNewRootShell
-import com.shixiaoshi0417.lunexsu.ui.viewmodel.SuperUserViewModel
+import com.shixiaoshi0417.lunexsu.ui.webui.file.KsuIO
+import com.shixiaoshi0417.lunexsu.ui.webui.pm.KsuPm
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.CompletableFuture
 
 /**
@@ -44,20 +47,15 @@ class WebViewInterface(private val state: WebUIState) {
     }
 
     private fun processOptions(sb: StringBuilder, options: String?) {
-        val opts = if (options == null) JSONObject() else {
-            JSONObject(options)
-        }
+        val opts = if (options == null) JSONObject() else JSONObject(options)
 
-        val cwd = opts.optString("cwd")
-        if (!TextUtils.isEmpty(cwd)) {
-            sb.append("cd ${cwd};")
-        }
-
+        val environment = linkedMapOf<String, String>()
         opts.optJSONObject("env")?.let { env ->
             env.keys().forEach { key ->
-                sb.append("export ${key}=${env.getString(key)};")
+                environment[key] = env.getString(key)
             }
         }
+        sb.append(WebUIShellCommand.options(opts.optString("cwd"), environment))
     }
 
     @JavascriptInterface
@@ -93,17 +91,10 @@ class WebViewInterface(private val state: WebUIState) {
 
         processOptions(finalCommand, options)
 
-        if (!TextUtils.isEmpty(args)) {
-            finalCommand.append(command).append(" ")
-            JSONArray(args).let { argsArray ->
-                for (i in 0 until argsArray.length()) {
-                    finalCommand.append(argsArray.getString(i))
-                    finalCommand.append(" ")
-                }
-            }
-        } else {
-            finalCommand.append(command)
+        val arguments = if (TextUtils.isEmpty(args)) emptyList() else JSONArray(args).let { array ->
+            List(array.length()) { array.getString(it) }
         }
+        finalCommand.append(WebUIShellCommand.spawn(command, arguments))
 
         val shell = createRootShell(true)
 
@@ -131,33 +122,39 @@ class WebViewInterface(private val state: WebUIState) {
             }
         }
 
-        val future = shell.newJob().add(finalCommand.toString()).to(stdout, stderr).enqueue()
+        val future = try {
+            shell.newJob().add(finalCommand.toString()).to(stdout, stderr).enqueue()
+        } catch (error: Exception) {
+            runCatching { shell.close() }
+            throw error
+        }
         val completableFuture = CompletableFuture.supplyAsync {
             future.get()
         }
 
-        completableFuture.thenAccept { result ->
-            val emitExitCode =
-                "(function() { try { ${callbackFunc}.emit('exit', ${result.code}); } catch(e) { console.error(`emitExit error: \${e}`); } })();"
-            webView?.post {
-                webView?.evaluateJavascript(emitExitCode, null)
-            }
-
-            if (result.code != 0) {
-                val emitErrCode =
-                    "(function() { try { var err = new Error(); err.exitCode = ${result.code}; err.message = ${
-                        JSONObject.quote(
-                            result.err.joinToString(
-                                "\n"
-                            )
-                        )
-                    };${callbackFunc}.emit('error', err); } catch(e) { console.error('emitErr', e); } })();"
-                webView?.post {
-                    webView?.evaluateJavascript(emitErrCode, null)
-                }
-            }
-        }.whenComplete { _, _ ->
+        completableFuture.whenComplete { result, failure ->
             runCatching { shell.close() }
+            val code = result?.code ?: -1
+            val message = failure?.message ?: result?.err?.joinToString("\n").orEmpty()
+            // Hold the child locally: its exit listener deletes the global callback. An
+            // error must be delivered first, and throwing listeners must not prevent exit.
+            val jsCode = """
+                (function() {
+                    var child = window[${JSONObject.quote(callbackFunc)}];
+                    if (!child) return;
+                    try {
+                        if (${failure != null || code != 0}) {
+                            var error = new Error(${JSONObject.quote(message)});
+                            error.exitCode = $code;
+                            child.emit('error', error);
+                        }
+                    } catch (e) { console.error(e); }
+                    finally {
+                        try { child.emit('exit', $code); } catch (e) { console.error(e); }
+                    }
+                })();
+            """.trimIndent()
+            webView?.post { webView?.evaluateJavascript(jsCode, null) }
         }
     }
 
@@ -210,9 +207,10 @@ class WebViewInterface(private val state: WebUIState) {
         return currentModuleInfo.toString()
     }
 
+    @Deprecated("Use ksu.pm().listPackages() instead")
     @JavascriptInterface
     fun listPackages(type: String): String {
-        val packageNames = SuperUserViewModel.apps
+        val packageNames = webUIApps()
             .filter { appInfo ->
                 if (appInfo.special) return@filter false
                 val flags = appInfo.packageInfo.applicationInfo?.flags ?: 0
@@ -232,11 +230,12 @@ class WebViewInterface(private val state: WebUIState) {
         return jsonArray.toString()
     }
 
+    @Deprecated("Use ksu.pm().getPackagesInfo() instead")
     @JavascriptInterface
     fun getPackagesInfo(packageNamesJson: String): String {
         val packageNames = JSONArray(packageNamesJson)
         val jsonArray = JSONArray()
-        val appMap = SuperUserViewModel.apps.filterNot { it.special }.associateBy { it.packageName }
+        val appMap = webUIApps().filterNot { it.special }.associateBy { it.packageName }
         for (i in 0 until packageNames.length()) {
             val pkgName = packageNames.getString(i)
             val appInfo = appMap[pkgName]
@@ -248,7 +247,7 @@ class WebViewInterface(private val state: WebUIState) {
                 obj.put("versionName", pkg.versionName ?: "")
                 obj.put("versionCode", PackageInfoCompat.getLongVersionCode(pkg))
                 obj.put("appLabel", appInfo.label)
-                obj.put("isSystem", if (app != null) ((app.flags and ApplicationInfo.FLAG_SYSTEM) != 0) else JSONObject.NULL)
+                obj.put("isSystem", app?.let { (it.flags and ApplicationInfo.FLAG_SYSTEM) != 0 } ?: JSONObject.NULL)
                 obj.put("uid", app?.uid ?: JSONObject.NULL)
                 jsonArray.put(obj)
             } else {
@@ -264,6 +263,19 @@ class WebViewInterface(private val state: WebUIState) {
     @JavascriptInterface
     fun exit() {
         state.requestExit()
+    }
+
+    // Per-WebUI so that closing one module WebUI never closes another's open handles.
+    private val ksuIO = KsuIO()
+
+    @JavascriptInterface
+    fun io() = ksuIO
+
+    @JavascriptInterface
+    fun pm() = KsuPm
+
+    fun destroy() {
+        ksuIO.destroy()
     }
 }
 

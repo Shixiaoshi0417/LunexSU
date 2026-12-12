@@ -151,4 +151,8 @@
     <string name="my_themes_delete_title">លុបរចនាប័ទ្ម</string>
     <string name="my_themes_delete_message">លុប «%1$s» ឬ?</string>
     <string name="my_themes_delete">លុប</string>
+    <string name="settings_theme_pure_black">ផ្ទៃខាងក្រោយខ្មៅសុទ្ធ</string>
+    <string name="settings_theme_pure_black_summary">ប្រើផ្ទៃខាងក្រោយខ្មៅសុទ្ធក្នុងរបៀបងងឹត</string>
+    <string name="settings_theme_group_interface">ចំណុចប្រទាក់</string>
+    <string name="settings_theme_group_navigation">ការរុករក</string>
 </resources>
