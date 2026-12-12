@@ -61,6 +61,11 @@ jobs:
             echo "::error::Invalid release tag: $tag"
             exit 1
           fi
+          # Check notes before creating anything, so a failed run leaves no orphan tag.
+          if [ "$EVENT" = "workflow_dispatch" ] && [ ! -f "docs/releases/$tag.md" ]; then
+            echo "::error::Missing release notes: docs/releases/$tag.md"
+            exit 1
+          fi
           if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
             existing=$(git rev-parse "refs/tags/$tag^{commit}")
             if [ "$existing" != "$SHA" ]; then
